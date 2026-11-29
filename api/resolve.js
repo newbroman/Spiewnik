@@ -78,14 +78,32 @@ async function fromSpotifyAlbum(id) {
 }
 
 // An artist NAME -> their albums & singles, for browsing their catalogue.
+// Compare names ignoring case and diacritics (ś→s, ł→l, ó→o …).
+const fold = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .replace(/ł/g, "l").replace(/Ł/g, "L").toLowerCase().replace(/\s+/g, " ").trim();
+
+// Find the Spotify artist that really matches the name, not just the first hit.
+async function findArtistId(name, token) {
+  const tries = [name, fold(name)].filter((q, i, a) => q && a.indexOf(q) === i);
+  const want = fold(name);
+  for (const q of tries) {
+    const s = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(q)}&type=artist&limit=10`, { headers: { Authorization: "Bearer " + token } });
+    if (!s.ok) continue;
+    const items = (await s.json()).artists?.items || [];
+    const exact = items.find((a) => fold(a.name) === want);
+    if (exact) return exact.id;
+    const close = items.find((a) => fold(a.name).includes(want) || want.includes(fold(a.name)));
+    if (close) return close.id;
+  }
+  return null;
+}
+
 async function artistAlbums(name) {
   const token = await spotifyToken();
   if (!token) return [];
-  const s = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(name)}&type=artist&limit=1`, { headers: { Authorization: "Bearer " + token } });
-  if (!s.ok) return [];
-  const artistId = (await s.json()).artists?.items?.[0]?.id;
+  const artistId = await findArtistId(name, token);
   if (!artistId) return [];
-  const r = await fetch(`https://api.spotify.com/v1/artists/${artistId}/albums?include_groups=album,single&limit=50&market=US`, { headers: { Authorization: "Bearer " + token } });
+  const r = await fetch(`https://api.spotify.com/v1/artists/${artistId}/albums?include_groups=album,single&limit=50`, { headers: { Authorization: "Bearer " + token } });
   if (!r.ok) return [];
   const seen = new Set();
   return (await r.json()).items
