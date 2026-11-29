@@ -71,6 +71,8 @@
 .artbtn.drill .chev.go{ transform:none; font-size:18px; }
 .artback{ display:inline-flex; align-items:center; gap:6px; background:none; border:0; color:var(--rose); font-size:14px; cursor:pointer; padding:4px 2px; margin:0 0 10px; }
 .artpagetitle{ font-size:22px; font-weight:600; margin:2px 0 14px; }
+.discbtn{ display:block; width:100%; margin:0 0 16px; background:var(--night-2); border:1px solid var(--line); color:var(--rose); border-radius:12px; padding:12px; font-family:var(--ui); font-size:14px; font-weight:600; cursor:pointer; }
+.discbtn:hover{ border-color:var(--rose); }
 .artbody{ display:flex; flex-direction:column; gap:8px; padding-left:12px; border-left:2px solid var(--line); margin:7px 0 4px 10px; }
 .albgroup{ display:flex; flex-direction:column; gap:8px; margin-bottom:8px; }
 .albgroup .songs{ padding-left:10px; }

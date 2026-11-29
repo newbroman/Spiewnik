@@ -32,6 +32,7 @@ const hasAuthParams = () => /(access_token|refresh_token|error_description|[?&]c
 // ---- reader & learning ----
 import Review from "./views/Review.jsx";
 import Vocab from "./views/Vocab.jsx";
+import Discover from "./views/Discover.jsx";
 
 export default function App() {
   const [session, setSession] = useState(undefined); // undefined = checking
@@ -50,6 +51,7 @@ export default function App() {
   const [chooser, setChooser] = useState(false);     // feedback chooser open
   const [addPrefill, setAddPrefill] = useState("");  // shared link → AddSong
   const [pendingList, setPendingList] = useState(null); // shared song list awaiting import
+  const [discover, setDiscover] = useState(null); // { artist, language } when browsing an artist's catalogue
   const [recentIds, setRecentIds] = useState([]);
   const freshIds = useRef(new Set());                  // songs created this session
   const deepSongRef = useRef(null);                    // ?song=<id> from the initial URL
@@ -304,18 +306,20 @@ export default function App() {
   // --- CRUD against Supabase (RLS scopes every row to this user) -------------
   const nextPosition = () => songs.reduce((m, s) => Math.max(m, s.position || 0), 0) + 1;
 
-  async function createSong({ language, artist, title, album }) {
+  async function createSong({ language, artist, title, album, stay }) {
     const { data, error } = await supabase
       .from("songs").insert({ language, artist, title, album: album || "", pl: "", en: "", position: nextPosition() })
       .select().single();
-    if (error) { flash(t("tCouldntAdd", { msg: error.message })); return; }
+    if (error) { flash(t("tCouldntAdd", { msg: error.message })); return null; }
     const s = fromRow(data);
     freshIds.current.add(s.id);
     setSongs((p) => [...p, s]);
     pushRecent(uid, s.id); setRecentIds(getRecent(uid));
+    if (stay) return s;   // discovery adds several songs without leaving the browse
     // History becomes library → reader → editor, so Back from the editor lands on the song.
     go("reader", { id: s.id, replace: true });
     go("edit", { id: s.id });
+    return s;
   }
 
   async function addSample() {
@@ -468,6 +472,7 @@ export default function App() {
           onReview={() => go("review")} onVocab={() => go("vocab")}
           onDelete={(id) => removeSong(id)}
           onAdd={() => { setAddPrefill(""); go("add"); }}
+          onDiscover={(artist, language) => { setDiscover({ artist, language }); go("discover"); }}
           onSettings={() => go("settings")}
           onSignOut={signOut}
           onHelp={() => go("help")}
@@ -499,6 +504,10 @@ export default function App() {
           onBackfillTitles={backfillTitles} />
       )}
       {view === "add" && <AddSong key={addPrefill || "add"} initialQuery={addPrefill} onBack={() => back()} onCreate={createSong} />}
+      {view === "discover" && discover && (
+        <Discover artist={discover.artist} language={discover.language}
+          onBack={() => back()} onCreate={createSong} flash={flash} />
+      )}
       {view === "reader" && cur && (
         <Reader song={cur} targetLang={targetLang} onBack={() => back()}
           onEdit={() => (offline ? flash(t("tOffline")) : go("edit"))}

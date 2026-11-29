@@ -77,6 +77,22 @@ async function fromSpotifyAlbum(id) {
     .filter((x) => x.title);
 }
 
+// An artist NAME -> their albums & singles, for browsing their catalogue.
+async function artistAlbums(name) {
+  const token = await spotifyToken();
+  if (!token) return [];
+  const s = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(name)}&type=artist&limit=1`, { headers: { Authorization: "Bearer " + token } });
+  if (!s.ok) return [];
+  const artistId = (await s.json()).artists?.items?.[0]?.id;
+  if (!artistId) return [];
+  const r = await fetch(`https://api.spotify.com/v1/artists/${artistId}/albums?include_groups=album,single&limit=50&market=US`, { headers: { Authorization: "Bearer " + token } });
+  if (!r.ok) return [];
+  const seen = new Set();
+  return (await r.json()).items
+    .map((a) => ({ id: a.id, name: a.name || "", year: (a.release_date || "").slice(0, 4), tracks: a.total_tracks || 0, type: a.album_type || "album" }))
+    .filter((a) => { const k = a.name.toLowerCase(); if (!a.name || seen.has(k)) return false; seen.add(k); return true; });
+}
+
 // A Spotify playlist link -> its tracks (first 50).
 async function fromSpotifyPlaylist(id) {
   const token = await spotifyToken();
@@ -130,6 +146,16 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", ALLOW_HEADERS);
   if (req.method === "OPTIONS") return res.status(204).end();
   if (!(await authorized(req))) return res.status(401).json({ error: "Unauthorized" });
+
+  // Discovery: browse an artist's albums, then an album's tracks.
+  const artistQ = (req.query.artist || "").toString().trim();
+  const byAlbumId = (req.query.albumId || "").toString().trim();
+  try {
+    if (artistQ) return res.status(200).json({ albums: await artistAlbums(artistQ) });
+    if (byAlbumId) return res.status(200).json({ results: await fromSpotifyAlbum(byAlbumId) });
+  } catch (e) {
+    return res.status(502).json({ error: e.message || "Lookup failed." });
+  }
 
   const url = (req.query.url || "").toString().trim();
   if (!url) return res.status(200).json({ results: [] });

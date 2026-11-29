@@ -36,7 +36,7 @@ function OverflowMenu({ items }) {
 // `recent` = recently opened songs (most recent first). `offline` disables edits.
 import { StatsStrip, LearnLinks, useDueCount } from "./Stats.jsx";
 
-export default function ListView({ songs, loading, email, recent = [], offline, onOpen, onDelete, onAdd, onSettings, onSignOut, onHelp, onFeedback, onShareList, onAddSample, onReview, onVocab }) {
+export default function ListView({ songs, loading, email, recent = [], offline, onOpen, onDelete, onAdd, onDiscover, onSettings, onSignOut, onHelp, onFeedback, onShareList, onAddSample, onReview, onVocab }) {
   const t = useT();
   const due = useDueCount(songs);
   const [sampleBusy, setSampleBusy] = useState(false);
@@ -226,6 +226,9 @@ export default function ListView({ songs, loading, email, recent = [], offline, 
             <button className="artback" onClick={() => setSelArtist(null)}>← {t("allArtists")}</button>
             <div className="albsect">{curLg.language}</div>
             <h2 className="artpagetitle">{curAr.artist}</h2>
+            {onDiscover && !offline && (
+              <button className="discbtn" onClick={() => onDiscover(curAr.artist, curLg.language)}>{t("discMore")}</button>
+            )}
             {curAr.albums.map((al) => {
               const alKey = selArtist.language + "|" + selArtist.key + "|" + (al.key || "_loose");
               const alOpen = openAl[alKey] === undefined ? true : openAl[alKey];
