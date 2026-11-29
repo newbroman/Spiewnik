@@ -149,17 +149,35 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
     } catch {} finally { setEmojiBusy(false); }
   };
   const [scrollSpeed, setScrollSpeed] = useState(8);
+  // Once the teleprompter has been used, keep run-out space below the song so
+  // the LAST line can roll up to the reading spot under the sticky player
+  // (without it, scrolling hit the page bottom while several lines were still
+  // below the reading spot, and autoscroll switched itself off too early).
+  const [runout, setRunout] = useState(false);
+  const headRef = useRef(null);
+  const [headH, setHeadH] = useState(0);
+  useEffect(() => {
+    const el = headRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setHeadH(el.getBoundingClientRect().height));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => { if (autoScroll) setRunout(true); }, [autoScroll]);
+  useEffect(() => { setRunout(false); }, [song.id]);
   useEffect(() => {
     if (!autoScroll) return;
-    let raf, last = performance.now(), acc = 0;
+    let raf, last = performance.now(), acc = 0, stuck = 0;
     const step = (now) => {
       acc += ((now - last) / 1000) * scrollSpeed; last = now;
       if (acc >= 1) {
         const px = Math.floor(acc); acc -= px;
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        const next = Math.min(max, window.scrollY + px);
-        window.scrollTo(0, next);
-        if (next >= max) { setAutoScroll(false); return; }
+        const before = window.scrollY;
+        window.scrollTo(0, before + px);
+        // End = the page genuinely can't move any further (robust on phones,
+        // where innerHeight-based maths can be off), not a computed maximum.
+        if (window.scrollY <= before) { if (++stuck > 30) { setAutoScroll(false); return; } }
+        else stuck = 0;
       }
       raf = requestAnimationFrame(step);
     };
@@ -169,7 +187,7 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
 
   return (
     <>
-      <div className="rhead2">
+      <div className="rhead2" ref={headRef}>
         <div className="rbar">
           <button className="icbtn" onClick={onBack} aria-label={t("ariaBack")}>←</button>
           <div className="ttl">
@@ -311,6 +329,9 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
           </>
         )}
       </div>
+      {runout && has && (
+        <div aria-hidden="true" style={{ height: `max(0px, calc(100vh - ${Math.round(headH) + 96}px))` }} />
+      )}
       {gloss && <GlossSheet song={song} word={gloss.word} line={gloss.line} targetLang={targetLang} onClose={() => setGloss(null)} />}
       {printing && <PrintSheet song={song} targetLang={targetLang} onClose={() => setPrinting(false)} />}
     </>
