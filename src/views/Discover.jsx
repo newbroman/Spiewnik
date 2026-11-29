@@ -11,14 +11,20 @@ export default function Discover({ artist, language, onBack, onCreate, flash }) 
   const [tracks, setTracks] = useState(null);     // null = loading
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState({});         // track titles already added
+  const [err, setErr] = useState("");             // request error, shown instead of "nothing found"
 
   useEffect(() => {
     let live = true;
     setAlbums(null);
+    setErr("");
     fetch(`/api/resolve?artist=${encodeURIComponent(artist)}`, { headers: apiHeaders() })
-      .then((r) => r.json())
-      .then((j) => { if (live) setAlbums(Array.isArray(j.albums) ? j.albums : []); })
-      .catch(() => { if (live) setAlbums([]); });
+      .then(async (r) => {
+        const j = await r.json().catch(() => ({}));
+        if (!live) return;
+        if (!r.ok) setErr(`${t("discNone")} (${r.status}${j.error ? ": " + j.error : ""})`);
+        setAlbums(Array.isArray(j.albums) ? j.albums : []);
+      })
+      .catch((e) => { if (live) { setErr(String(e && e.message || e)); setAlbums([]); } });
     return () => { live = false; };
   }, [artist]);
 
@@ -50,7 +56,7 @@ export default function Discover({ artist, language, onBack, onCreate, flash }) 
       <div className="editor">
         {!sel ? (
           albums === null ? <div className="noresults">{t("loading")}</div>
-          : albums.length === 0 ? <div className="noresults">{t("discNone")}</div>
+          : albums.length === 0 ? <div className="noresults">{err || t("discNone")}</div>
           : <div className="results">{albums.map((al) => (
               <button key={al.id} className="sresult" onClick={() => openAlbum(al)}>
                 <span className="meta">
