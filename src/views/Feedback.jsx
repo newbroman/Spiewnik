@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import { supabase } from "../supabase.js";
 import { useT } from "../lib/i18nContext.js";
+import { playPackage } from "../lib/local.js";
 
 // Feedback goes to the Google Play listing, where testers can leave private
 // feedback that shows up in Play Console (Ratings and reviews > Testing feedback).
 // On Android the market:// link opens the Play Store app directly; elsewhere the web listing.
-const PLAY_ID = "app.spiewnik.twa";
 export function openPlayFeedback() {
+  const PLAY_ID = playPackage();
   const web = `https://play.google.com/store/apps/details?id=${PLAY_ID}`;
   if (/android/i.test(navigator.userAgent)) {
     window.location.href = `market://details?id=${PLAY_ID}`;

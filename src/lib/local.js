@@ -37,7 +37,19 @@ export function setLyricSource(id, src) {
 // android-app:// referrer on launch only, so remember it for the session.
 export function isTWA() {
   try {
-    if (document.referrer.startsWith("android-app://")) { sessionStorage.setItem("spiewnik.twa", "1"); return true; }
+    if (document.referrer.startsWith("android-app://")) {
+      sessionStorage.setItem("spiewnik.twa", "1");
+      const pkg = document.referrer.slice("android-app://".length).split("/")[0];
+      if (pkg) sessionStorage.setItem("spiewnik.pkg", pkg);
+      return true;
+    }
     return sessionStorage.getItem("spiewnik.twa") === "1";
   } catch { return false; }
+}
+
+// Which Play package launched us (old app.spiewnik.twa or new
+// uk.newbroman.spiewnik). Defaults to the new one.
+export function playPackage() {
+  try { isTWA(); return sessionStorage.getItem("spiewnik.pkg") || "uk.newbroman.spiewnik"; }
+  catch { return "uk.newbroman.spiewnik"; }
 }
