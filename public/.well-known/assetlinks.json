@@ -20,7 +20,8 @@
       "namespace": "android_app",
       "package_name": "uk.newbroman.spiewnik",
       "sha256_cert_fingerprints": [
-        "88:94:93:72:25:33:1D:E0:3A:F5:8A:29:3D:8F:83:35:AC:2F:B4:36:C2:01:96:46:7F:68:B3:C4:34:22:BA:6C"
+        "88:94:93:72:25:33:1D:E0:3A:F5:8A:29:3D:8F:83:35:AC:2F:B4:36:C2:01:96:46:7F:68:B3:C4:34:22:BA:6C",
+        "72:8B:22:71:E0:29:9D:42:43:C6:32:99:26:81:E9:25:1D:C4:8F:6A:7A:47:EF:D1:09:05:1C:C3:F6:2B:E8:45"
       ]
     }
   }
