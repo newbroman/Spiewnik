@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  "redirects": [
+    { "source": "/:path*", "destination": "https://spiewnik-72w.pages.dev/:path*", "permanent": false }
   ]
 }

@@ -5,7 +5,7 @@ your own private library of songs in any language, reading the original and a
 translation side by side, with playback, pronunciation practice, and an interface
 that follows whichever language you're learning in.
 
-Live: **https://spiewnik-seven.vercel.app**
+Live: **https://spiewnik-72w.pages.dev** (Cloudflare Pages; the old spiewnik-seven.vercel.app address redirects here)
 
 It's a Vite/React single-page app (installable PWA) deployed to Vercel, with a
 handful of serverless functions under `api/` and a Supabase backend (auth +
