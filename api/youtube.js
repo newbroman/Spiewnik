@@ -12,9 +12,9 @@
 
 import { authorized, ALLOW_HEADERS } from "./_auth.js";
 
-const KEY = process.env.YOUTUBE_API_KEY;
 
 export default async function handler(req, res) {
+  const KEY = process.env.YOUTUBE_API_KEY;
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", ALLOW_HEADERS);

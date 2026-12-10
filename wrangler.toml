@@ -1,0 +1,6 @@
+# Cloudflare Pages project for Śpiewnik. The site is the Vite build in dist/;
+# functions/api/*.js serve /api/* (thin wrappers around api/*.js).
+name = "spiewnik"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]

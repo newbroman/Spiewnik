@@ -25,11 +25,23 @@
 //  "network" | "too_many_redirects" | "bad_type" }.
 // ============================================================================
 
-import dns from "node:dns";
-import net from "node:net";
-import http from "node:http";
-import https from "node:https";
-import zlib from "node:zlib";
+// Runs on Node (Vercel) and on Cloudflare Workers. Node's networking modules
+// are loaded lazily so the Workers bundle never needs them; on Workers the
+// DNS check uses DNS-over-HTTPS and the request uses fetch() (a Worker cannot
+// reach private networks anyway, so rebinding between check and connect gets
+// an attacker nothing there).
+const IS_WORKERS = typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+let NODE = null;
+async function nodeMods() {
+  if (!NODE) {
+    const [dns, http, https, zlib] = await Promise.all([
+      import("node:dns"), import("node:http"), import("node:https"), import("node:zlib"),
+    ]);
+    NODE = { dns: dns.default || dns, http: http.default || http, https: https.default || https, zlib: zlib.default || zlib };
+  }
+  return NODE;
+}
+const ipFamily = (ip) => (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip) && ip.split(".").every((o) => Number(o) <= 255) ? 4 : (ip.includes(":") && /^[0-9a-f:.]+$/i.test(ip) ? 6 : 0));
 
 export class SafeFetchError extends Error {
   constructor(code, message) { super(message || code); this.code = code; }
@@ -105,7 +117,7 @@ function v6Blocked(ip) {
 }
 
 export function isBlockedAddress(ip) {
-  const fam = net.isIP(ip);
+  const fam = ipFamily(ip);
   if (fam === 4) return v4Blocked(ip);
   if (fam === 6) return v6Blocked(ip);
   return true;
@@ -124,7 +136,7 @@ function checkUrl(raw) {
 }
 
 async function resolvePublic(host) {
-  if (net.isIP(host)) {
+  if (ipFamily(host)) {
     if (isBlockedAddress(host)) throw new SafeFetchError("blocked", "That address is not allowed.");
     return;
   }
@@ -132,18 +144,28 @@ async function resolvePublic(host) {
     throw new SafeFetchError("blocked", "That host is not allowed.");
   }
   let addrs;
-  try { addrs = await dns.promises.lookup(host, { all: true, verbatim: true }); }
+  try { addrs = IS_WORKERS ? await dohLookup(host) : await (await nodeMods()).dns.promises.lookup(host, { all: true, verbatim: true }); }
   catch { throw new SafeFetchError("network", "Couldn't resolve that host."); }
   if (!addrs.length || addrs.some((a) => isBlockedAddress(a.address))) {
     throw new SafeFetchError("blocked", "That host resolves to a non-public address.");
   }
 }
 
+// DNS-over-HTTPS (Workers): A + AAAA answers as [{ address }].
+async function dohLookup(host) {
+  const q = (type) => fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=${type}`, { headers: { accept: "application/dns-json" } })
+    .then((r) => r.json()).then((j) => (j.Answer || []).filter((a) => a.type === 1 || a.type === 28).map((a) => ({ address: a.data })));
+  const [a, aaaa] = await Promise.all([q("A"), q("AAAA").catch(() => [])]);
+  const all = [...a, ...aaaa];
+  if (!all.length) throw new Error("no addresses");
+  return all;
+}
+
 // Connection-time lookup hook: same check on the addresses actually used.
 function guardedLookup(hostname, options, callback) {
   if (typeof options === "function") { callback = options; options = {}; }
   const opts = typeof options === "number" ? { family: options } : { ...(options || {}) };
-  dns.lookup(hostname, { ...opts, all: true }, (err, addrs) => {
+  NODE.dns.lookup(hostname, { ...opts, all: true }, (err, addrs) => {
     if (err) return callback(err);
     const bad = !addrs.length || addrs.some((a) => isBlockedAddress(a.address));
     if (bad) return callback(Object.assign(new Error("blocked address"), { code: "EBLOCKED" }));
@@ -159,7 +181,7 @@ function decodeBody(buf, contentType) {
   const m = /charset=["']?([\w-]+)/i.exec(contentType || "");
   let cs = (m ? m[1] : "").toLowerCase();
   if (!cs) {
-    const head = buf.subarray(0, 4096).toString("latin1");
+    const head = new TextDecoder("latin1").decode(buf.subarray(0, 4096));
     const mm = /<meta[^>]+charset=["']?([\w-]+)/i.exec(head);
     if (mm) cs = mm[1].toLowerCase();
   }
@@ -167,7 +189,34 @@ function decodeBody(buf, contentType) {
   catch { return new TextDecoder("utf-8").decode(buf); }
 }
 
-function requestOnce(u, { headers, maxBytes, signal }) {
+// Workers: one hop with fetch(); redirects handled by the caller.
+async function fetchOnce(u, { headers, maxBytes, signal }) {
+  const res = await fetch(u.toString(), { method: "GET", headers, redirect: "manual", signal });
+  const status = res.status;
+  const loc = res.headers.get("location");
+  if (status >= 300 && status < 400 && loc) { try { res.body && res.body.cancel(); } catch {} return { redirect: loc, status }; }
+  const contentType = res.headers.get("content-type") || "";
+  if (contentType && !TEXTY.test(contentType)) { try { res.body && res.body.cancel(); } catch {} throw new SafeFetchError("bad_type", "That link isn't a web page."); }
+  const chunks = []; let size = 0; let truncated = false;
+  if (res.body) {
+    const reader = res.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const room = maxBytes - size;
+      if (value.length >= room) { chunks.push(value.subarray(0, room)); size = maxBytes; truncated = true; try { await reader.cancel(); } catch {} break; }
+      chunks.push(value); size += value.length;
+    }
+  }
+  const buf = new Uint8Array(size); let off = 0;
+  for (const c of chunks) { buf.set(c, off); off += c.length; }
+  return { status, contentType, text: decodeBody(buf, contentType), truncated };
+}
+
+async function requestOnce(u, o) {
+  if (IS_WORKERS) return fetchOnce(u, o);
+  const { http, https, zlib } = await nodeMods();
+  const { headers, maxBytes, signal } = o;
   return new Promise((resolve, reject) => {
     const mod = u.protocol === "https:" ? https : http;
     const req = mod.request(u, {
