@@ -1,0 +1,52 @@
+{
+  "packageId": "uk.newbroman.spiewnik",
+  "host": "spiewnik-72w.pages.dev",
+  "name": "Śpiewnik – Learn by Song",
+  "launcherName": "Śpiewnik",
+  "display": "standalone",
+  "themeColor": "#1A2130",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#1A2130",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://spiewnik-72w.pages.dev/icon-512.png",
+  "maskableIconUrl": "https://spiewnik-72w.pages.dev/maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "appVersionName": "1.2.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-core",
+  "webManifestUrl": "https://spiewnik-72w.pages.dev/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://spiewnik-72w.pages.dev/",
+  "minSdkVersion": 24,
+  "shareTarget": {
+    "action": "https://spiewnik-72w.pages.dev/share",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.2.0"
+}

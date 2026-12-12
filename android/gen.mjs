@@ -1,0 +1,17 @@
+// Generates the Android (Bubblewrap TWA) project for uk.newbroman.spiewnik from the live
+// web manifest. Usage: npm i @bubblewrap/core@1 && VC=2 VN=1.3.0 node gen.mjs
+// Output: ./project (Gradle). See hq/TAKEOVER.md, "How to make a release".
+import {TwaManifest, TwaGenerator, ConsoleLog} from '@bubblewrap/core';
+const url='https://spiewnik-72w.pages.dev/manifest.webmanifest';
+const wm=await (await fetch(url)).json();
+const m=TwaManifest.fromWebManifestJson(new URL(url), wm);
+m.packageId='uk.newbroman.spiewnik';
+m.name='Śpiewnik – Learn by Song';
+m.launcherName='Śpiewnik';
+// Raise both for every Play upload: Play refuses a version code it has seen.
+m.appVersionCode=Number(process.env.VC||1); m.appVersionName=process.env.VN||'1.2.0';
+m.enableNotifications=false;
+m.generatorApp='bubblewrap-core';
+await m.saveToFile('./project/twa-manifest.json').catch(async e=>{const fs=await import('fs');fs.mkdirSync('project',{recursive:true});await m.saveToFile('./project/twa-manifest.json');});
+await new TwaGenerator().createTwaProject('./project', m, new ConsoleLog('gen'));
+console.log('ok', m.packageId, m.host, m.startUrl);
