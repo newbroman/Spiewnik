@@ -107,4 +107,13 @@ await test("unknown service refused", async () => {
   const r = await call(keys, req({ op: "set", service: "aws", key: "x" }));
   assert.equal(r.status, 400);
 });
+await test("GET /api/ai: configured with only the user's own key", async () => {
+  const saved = process.env.OPENAI_API_KEY; delete process.env.OPENAI_API_KEY;
+  try {
+    reset({ ownKey: "sk-user-key" });
+    assert.deepEqual((await call(ai, { ...req(), method: "GET" })).body, { configured: true });
+    reset();
+    assert.deepEqual((await call(ai, { ...req(), method: "GET" })).body, { configured: false });
+  } finally { process.env.OPENAI_API_KEY = saved; }
+});
 console.log(`\n${passed} passed`);

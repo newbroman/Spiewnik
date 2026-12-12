@@ -9,7 +9,8 @@
 //  `op` query param (or body field): /api/ai?op=<transcribe|suggest|
 //  illustrate|tidy|extract|findlyrics|gloss>.
 //
-//  GET  /api/ai                 -> { configured }   (true when the key is set)
+//  GET  /api/ai                 -> { configured }   (shared key set, or the
+//                                  signed-in user has their own key)
 //  POST /api/ai?op=<name> {...} -> op-specific JSON  (see each op below)
 //
 //  QUOTA
@@ -64,8 +65,8 @@
 //  the first good extraction wins.
 // ============================================================================
 
-import { ALLOW_HEADERS } from "./_auth.js";
-import { gateAI } from "./_aicap.js";
+import { ALLOW_HEADERS, getUser } from "./_auth.js";
+import { gateAI, ownOpenAIKey } from "./_aicap.js";
 import { safeFetch } from "./_safefetch.js";
 import { fold } from "./_lru.js";
 import { cleanTitle } from "./lyrics.js";
@@ -441,8 +442,13 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
 
   const KEY = process.env.OPENAI_API_KEY;
-  // Shared config check: all ops use the one key, so one answer serves them all.
-  if (req.method === "GET") return res.status(200).json({ configured: !!KEY });
+  // Config check: available when the shared key is set, or the signed-in
+  // user has their own key (the screens send their login with this GET).
+  if (req.method === "GET") {
+    if (KEY) return res.status(200).json({ configured: true });
+    const user = await getUser(req);
+    return res.status(200).json({ configured: !!(user && (await ownOpenAIKey(user))) });
+  }
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
 
   let body = req.body;
