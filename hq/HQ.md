@@ -6,7 +6,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 
 **State on 12 Dec 2026**: source `fa87b9f` (+ this note) on `main`; website https://spiewnik-72w.pages.dev (Cloudflare Pages, deploys on push to `main`); old https://spiewnik-seven.vercel.app redirects there. New Play app `uk.newbroman.spiewnik`: internal testing, version code 1 (1.2.0) since 10 Dec; listing and 4 declarations unfinished. Old Play app `app.spiewnik.twa`: closed testing, to be retired. No Play products yet.
 
-**12 Dec, later (app lead)**: task 22 stage A built: wrapper 1.3.0 (code 2) with Play Billing, unsigned bundle on branch `claude/sharp-pascal-s3owhn` (`android/release/`), waiting for Martin to sign; see `hq/HANDOVER_2026-12-12.md`.
+**12 Dec, later (app lead)**: Martin rethought the app (free + supporter fee, users' own keys, no song limit; see Decisions). Task 22 stage A built: wrapper 1.3.0 (code 2) with Play Billing, unsigned bundle on branch `claude/sharp-pascal-s3owhn` (`android/release/`), waiting for Martin to sign; see `hq/HANDOVER_2026-12-12.md`.
 
 ## How the project runs
 - **Source**: `newbroman/Spiewnik` (private). Work on `feature/multiuser`, push to `main` and `feature/multiuser` together.
@@ -42,6 +42,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 | 2026-12-10 | Hosting moved from Vercel to Cloudflare Pages (Vercel's free plan is non-commercial), auto-deploy from GitHub; keep the address spiewnik-72w.pages.dev | Martin |
 | 2026-12-10 | Search/Discover on Deezer and iTunes; Spotify only for Premium users | Martin |
 | 2026-12-12 | Śpiewnik moves under the Hollingham Apps coordinator; the old chat is archived | Martin |
+| 2026-12-12 | **Rethink (supersedes 10 Dec money decisions)**: the app is **free with a supporter fee**; rely on users' own keys as much as possible: **own OpenAI key** as well as DeepL; **no song limit**; **own Spotify and YouTube API keys as options**. Wrapper 1.3.0 with Play Billing still needed (for the supporter product) | Martin |
 
 ## Waiting for Martin (12 Dec)
 - Sign-in details for Google's reviewers on the new app (blocks Target audience).
