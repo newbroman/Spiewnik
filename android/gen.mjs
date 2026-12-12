@@ -9,8 +9,10 @@ m.packageId='uk.newbroman.spiewnik';
 m.name='Śpiewnik – Learn by Song';
 m.launcherName='Śpiewnik';
 // Raise both for every Play upload: Play refuses a version code it has seen.
-m.appVersionCode=Number(process.env.VC||1); m.appVersionName=process.env.VN||'1.2.0';
+m.appVersionCode=Number(process.env.VC||2); m.appVersionName=process.env.VN||'1.3.0';
 m.enableNotifications=false;
+// Play Billing (Digital Goods API + Payment Request) from 1.3.0 (code 2): task 22, stage A.
+m.features={playBilling:{enabled:true}};
 m.generatorApp='bubblewrap-core';
 await m.saveToFile('./project/twa-manifest.json').catch(async e=>{const fs=await import('fs');fs.mkdirSync('project',{recursive:true});await m.saveToFile('./project/twa-manifest.json');});
 await new TwaGenerator().createTwaProject('./project', m, new ConsoleLog('gen'));
