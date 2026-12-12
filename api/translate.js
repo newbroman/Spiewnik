@@ -33,7 +33,7 @@
 //     400 lines. Characters = total length of the non-blank lines sent.
 //     Per request (kind "title" — song title / album name): at most 300
 //     characters and 4 lines. Title requests do NOT count toward the trial.
-//     Shared-key trial: TRIAL_CHARS (60000) characters per user per calendar
+//     Shared-key trial: TRIAL_CHARS (15000) characters per user per calendar
 //     month (UTC), counted in public.usage kind "trial_chars". A request is
 //     refused (402) if it would take the month's total past the limit.
 //     The trial is charged only after the provider succeeds. With the user's
@@ -48,7 +48,9 @@
 //     -> 400 { error: "invalid_key", message }  ·  502 DeepL unreachable
 //
 //  3. { op: "usage" }
-//     -> 200 { hasKey, trial: { used, limit }, ai: { used, limit } }
+//     -> 200 { hasKey, trial: { used, limit }, ai: { used, limit },
+//              keys?: { deepl, openai, youtube, spotify } }   (booleans; from
+//              migration 003, left out until it is applied)
 //
 //  SETUP — Vercel environment variables:
 //    DEEPL_API_KEY             shared DeepL key (free keys end in ":fx")
@@ -66,7 +68,7 @@ export const TITLE_CHARS = 20000;
 import { aiUsage } from "./_aicap.js";
 
 // Free shared-key characters per user PER MONTH. One-line change.
-export const TRIAL_CHARS = 60000;
+export const TRIAL_CHARS = 15000; // Martin, 12 Dec 2026 (was 60000)
 export const LIMITS = {
   lyrics: { maxChars: 8000, maxLines: 400 },
   title: { maxChars: 300, maxLines: 4 },
@@ -246,7 +248,9 @@ async function opUsage(res, user) {
       readUsage(user, KIND_TRIAL),
       aiUsage(user),
     ]);
-    return res.status(200).json({ hasKey: !!hasKey, trial: { used: trial[KIND_TRIAL], limit: TRIAL_CHARS }, ai });
+    // Which other own keys are saved (migration 003). Missing → leave it out.
+    const keys = await rpc(user, "user_key_status", {}).catch(() => null);
+    return res.status(200).json({ hasKey: !!hasKey, trial: { used: trial[KIND_TRIAL], limit: TRIAL_CHARS }, ai, ...(keys ? { keys } : {}) });
   } catch (e) {
     console.log("translate: usage op failed", e && e.message);
     return res.status(503).json({ error: "usage_unavailable", message: "Usage tracking is unavailable right now." });

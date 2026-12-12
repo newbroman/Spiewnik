@@ -23,6 +23,10 @@
 //    429 { error: "ai_limit", message, limit }
 //    503 { error: "usage_unavailable", message }   quota store unreachable
 //    503 { error: "Smart features not configured." }
+//    400 { error: "own_key_invalid", message }     the user's own key was refused
+//    402 { error: "own_key_no_credit", message }   their OpenAI account has no credit
+//  A user with their own OpenAI key (Settings; migration 003) runs on it: no
+//  cap and nothing counted. Everyone else has the shared-key trial (AI_LIMIT).
 //
 //  LYRICS PROVENANCE CONTRACT (extract, findlyrics)
 //  ------------------------------------------------
@@ -75,6 +79,17 @@ const PAGE_HEADERS = { "User-Agent": UA, Accept: "text/html,application/xhtml+xm
 const FIND_BUDGET_MS = 15000;
 
 const mkErr = (status, payload) => Object.assign(new Error(payload.error || "error"), { status, payload });
+
+// An OpenAI error on the user's OWN key is theirs to fix: say so plainly
+// instead of a generic 502. Returns null for anything else.
+function ownKeyErr(ctx, status, detail) {
+  if (!ctx.own) return null;
+  if (status === 401) return mkErr(400, { error: "own_key_invalid", message: "OpenAI rejected your key. Check it in Settings." });
+  if (status === 429 && /insufficient_quota|billing|credit/i.test(detail || "")) {
+    return mkErr(402, { error: "own_key_no_credit", message: "Your OpenAI account has no credit left. Add credit at platform.openai.com." });
+  }
+  return null;
+}
 const str = (v) => (v === undefined || v === null ? "" : String(v));
 
 // One chat completion. Marks ctx.spent on success so the handler knows to
@@ -88,7 +103,7 @@ async function chat(ctx, payload, label, signal) {
   });
   if (!r.ok) {
     const detail = await r.text().catch(() => "");
-    throw mkErr(502, { error: (label || "AI request") + " failed (" + r.status + ")", detail: detail.slice(0, 200) });
+    throw ownKeyErr(ctx, r.status, detail) || mkErr(502, { error: (label || "AI request") + " failed (" + r.status + ")", detail: detail.slice(0, 200) });
   }
   const j = await r.json();
   ctx.spent = true;
@@ -124,7 +139,7 @@ async function opTranscribe(ctx, body) {
   });
   if (!r.ok) {
     const detail = await r.text().catch(() => "");
-    throw mkErr(502, { error: "Transcription failed (" + r.status + ")", detail: detail.slice(0, 200) });
+    throw ownKeyErr(ctx, r.status, detail) || mkErr(502, { error: "Transcription failed (" + r.status + ")", detail: detail.slice(0, 200) });
   }
   const j = await r.json();
   ctx.spent = true;
@@ -444,10 +459,10 @@ export default async function handler(req, res) {
   if (gate.status === 401) return res.status(401).json({ error: "Unauthorized" });
   if (gate.status === 429) return res.status(429).json({ error: "ai_limit", message: "You've reached this month's limit for the smart features.", limit: gate.limit });
   if (gate.status === 503) return res.status(503).json({ error: "usage_unavailable", message: "Usage tracking is unavailable right now. Please try again shortly." });
-  if (!KEY) return res.status(503).json({ error: "Smart features not configured." });
+  if (!gate.own && !KEY) return res.status(503).json({ error: "Smart features not configured." });
 
-  // 2. Do the work.
-  const ctx = { KEY, spent: false };
+  // 2. Do the work, on the user's own key if they have one.
+  const ctx = { KEY: gate.own ? gate.key : KEY, own: !!gate.own, spent: false };
   let out;
   try {
     out = await fn(ctx, body || {});

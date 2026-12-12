@@ -19,6 +19,7 @@ import Feedback, { FeedbackChooser, openPlayFeedback } from "./views/Feedback.js
 import { toastBus } from "./lib/toast.js";
 import { DEMO_SONG, demoSongRow } from "./lib/demoSong.js";
 import { fetchUsage, setDeeplKey, translateLines } from "./lib/translate.js";
+import { setOwnKey, hasOwn } from "./lib/keys.js";
 import { getCachedLibrary, getCachedProfile, putCachedLibrary, putCachedProfile, putCachedSong } from "./lib/offlineCache.js";
 import { getRecent, isTWA, pushRecent } from "./lib/local.js";
 import { PENDING_LIST_KEY, PENDING_SHARE_KEY, decodeList, findMediaLink, listUrl, shareUrl, ssGet, ssSet } from "./lib/shareList.js";
@@ -237,6 +238,14 @@ export default function App() {
     const res = await setDeeplKey(key);
     if (!res.ok) { flash(t("tKeyErr", { msg: res.error })); return false; }
     setUsage((u) => ({ ...(u || {}), hasKey: res.hasKey }));
+    refreshUsage();
+    flash(key ? t("tKeySaved") : t("tKeyRemoved"));
+    return true;
+  }
+  async function saveOpenAIKey(key) {
+    const res = await setOwnKey("openai", key);
+    if (!res.ok) { flash(t("tKeyErr", { msg: res.error })); return false; }
+    setUsage((u) => ({ ...(u || {}), keys: { ...((u && u.keys) || {}), openai: res.hasKey } }));
     refreshUsage();
     flash(key ? t("tKeySaved") : t("tKeyRemoved"));
     return true;
@@ -497,7 +506,7 @@ export default function App() {
           onAdd={importList} onSkip={() => { clearPendingList(); go("list"); }} />
       )}
       {view === "settings" && (
-        <Settings usage={usage} hasOwnKey={hasOwnKey} targetLang={targetLang}
+        <Settings usage={usage} hasOwnKey={hasOwnKey} hasOpenAIKey={hasOwn(usage, "openai")} onSaveOpenAI={saveOpenAIKey} targetLang={targetLang}
           onSave={saveDeeplKey} onSaveTarget={saveTargetLang} onBack={() => back()}
           missingAlbums={songs.filter((s) => !(s.album && s.album.trim())).length} onBackfill={backfillAlbums}
           missingTitles={songs.filter((s) => s.title && s.title.trim() && !(s.titleEn && s.titleEn.trim())).length}
