@@ -6,7 +6,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 
 **State on 12 Dec 2026**: source `fa87b9f` (+ this note) on `main`; website https://spiewnik-72w.pages.dev (Cloudflare Pages, deploys on push to `main`); old https://spiewnik-seven.vercel.app redirects there. New Play app `uk.newbroman.spiewnik`: internal testing, version code 1 (1.2.0) since 10 Dec; listing and 4 declarations unfinished. Old Play app `app.spiewnik.twa`: closed testing, to be retired. No Play products yet.
 
-**12 Dec, later (app lead)**: Martin rethought the app (free + supporter fee, users' own keys, no song limit; see Decisions). Task 22 stage A built: wrapper 1.3.0 (code 2) with Play Billing, unsigned bundle on branch `claude/sharp-pascal-s3owhn` (`android/release/`), waiting for Martin to sign; see `hq/HANDOVER_2026-12-12.md`.
+**12 Dec, later (app lead)**: Martin rethought the app (free + supporter fee, users' own keys, no song limit; see Decisions). Migration 003 (own keys) is live in Supabase since 12 Dec 23:21; the code using it is on the branch only. Task 22 stage A built: wrapper 1.3.0 (code 2) with Play Billing, unsigned bundle on branch `claude/sharp-pascal-s3owhn` (`android/release/`), waiting for Martin to sign; see `hq/HANDOVER_2026-12-12.md`.
 
 ## How the project runs
 - **Source**: `newbroman/Spiewnik` (private). Work on `feature/multiuser`, push to `main` and `feature/multiuser` together.
