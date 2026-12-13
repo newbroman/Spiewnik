@@ -155,6 +155,14 @@ const EN = {
   spotifyIdPaste: "Client ID",
   spotifySecretPaste: "Client secret",
   spotifyLinkNeedsKey: "Spotify links need your own Spotify app: add it in Settings. Or search by artist and title instead.",
+  // supporter (stage D; price always from Google Play)
+  supportH: "Support Śpiewnik",
+  supportTerms: "A one-off payment of {price} through Google Play, once per person. It unlocks nothing: Śpiewnik stays free for everyone. It isn’t a subscription, so there is nothing to cancel. Refunds follow Google Play’s policy.",
+  supportBtn: "Support for {price}",
+  supportBusy: "Opening Google Play…",
+  supportThanks: "♥ Thank you for supporting Śpiewnik!",
+  supportPending: "♥ Thank you! Google Play is still confirming the payment; it will show here once it’s done.",
+  supportError: "The payment didn’t go through. Nothing was charged; please try again later.",
   // ---- nav & onboarding ----
   back: "Back", menu: "More options", close: "Close",
   authGoogle: "Continue with Google", authOr: "or",
@@ -351,6 +359,13 @@ const PL = {
   spotifyIdPaste: "Client ID",
   spotifySecretPaste: "Client secret",
   spotifyLinkNeedsKey: "Linki Spotify wymagają twojej własnej aplikacji Spotify: dodaj ją w Ustawieniach. Albo wyszukaj po wykonawcy i tytule.",
+  supportH: "Wesprzyj Śpiewnik",
+  supportTerms: "Jednorazowa płatność {price} przez Google Play, raz na osobę. Niczego nie odblokowuje: Śpiewnik pozostaje darmowy dla wszystkich. To nie subskrypcja, więc nie ma czego anulować. Zwroty według zasad Google Play.",
+  supportBtn: "Wesprzyj za {price}",
+  supportBusy: "Otwieram Google Play…",
+  supportThanks: "♥ Dziękujemy za wsparcie Śpiewnika!",
+  supportPending: "♥ Dziękujemy! Google Play wciąż potwierdza płatność; pojawi się tutaj, gdy się zakończy.",
+  supportError: "Płatność się nie powiodła. Nic nie zostało pobrane; spróbuj ponownie później.",
   // ---- nav & onboarding ----
   back: "Wstecz", menu: "Więcej opcji", close: "Zamknij",
   authGoogle: "Kontynuuj z Google", authOr: "lub",

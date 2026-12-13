@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { loadSupporter, buySupporter, formatPrice } from "../lib/billing.js";
 import { LANGS } from "../lib/util.js";
 import { CHARS_PER_SONG, trialLeft } from "../lib/translate.js";
 import { useT } from "../lib/i18nContext.js";
@@ -43,6 +44,46 @@ function OwnKeyCard({ title, has, status, what, steps, signup, signupLabel, fiel
         {has && <button className="cancel" onClick={remove} disabled={busy}>{t("remove")}</button>}
       </div>
       <p className="hint2">{hint}</p>
+    </div>
+  );
+}
+
+// The one-off supporter purchase (stage D). Shows only inside the Play app with
+// Play Billing; name, price and description come from Play at run time.
+function SupporterCard() {
+  const t = useT();
+  const [st, setSt] = useState(null);          // null = loading; { available, item, owned }
+  const [phase, setPhase] = useState("");      // "" | "busy" | "pending" | "error"
+  useEffect(() => { let on = true; loadSupporter().then((x) => { if (on) setSt(x); }); return () => { on = false; }; }, []);
+  if (!st || !st.available) return null;
+  const price = st.item ? formatPrice(st.item.price) : "";
+  // Play appends the app's name to product titles: "Supporter (Śpiewnik – Learn by Song)".
+  const title = (st.item && st.item.title ? st.item.title.replace(/\s*\([^)]*\)\s*$/, "") : "") || t("supportH");
+  const buy = async () => {
+    setPhase("busy");
+    const r = await buySupporter();
+    if (r === "done") { setSt((x) => ({ ...x, owned: true })); setPhase(""); }
+    else setPhase(r === "cancelled" ? "" : r);
+  };
+  return (
+    <div className="setcard" style={{ marginTop: 16 }}>
+      <h3>{title}</h3>
+      {st.owned ? (
+        <p className="setstate ok">{t("supportThanks")}</p>
+      ) : phase === "pending" ? (
+        <p className="setstate ok">{t("supportPending")}</p>
+      ) : (
+        <>
+          {st.item && st.item.description && <p className="setstate">{st.item.description}</p>}
+          <p className="setstate">{t("supportTerms", { price })}</p>
+          <div className="setbtns">
+            <button className="save" onClick={buy} disabled={phase === "busy" || !st.item}>
+              {phase === "busy" ? t("supportBusy") : t("supportBtn", { price })}
+            </button>
+          </div>
+          {phase === "error" && <p className="hint2">{t("supportError")}</p>}
+        </>
+      )}
     </div>
   );
 }
@@ -147,6 +188,8 @@ export default function Settings({ usage, hasOwnKey, ownKeys, onSaveOwn, targetL
           signup={SPOTIFY_SIGNUP} signupLabel={t("spotifyGetKey")}
           fields={[t("spotifyIdPaste"), t("spotifySecretPaste")]} hint={t("openaiHint")}
           onSave={([id, secret]) => onSaveOwn("spotify", { id, secret })} />
+
+        <SupporterCard />
 
         {(missingAlbums > 0 || bfMsg) && (
           <div className="setcard" style={{ marginTop: 16 }}>
