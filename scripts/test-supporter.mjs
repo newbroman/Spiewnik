@@ -102,6 +102,12 @@ await test("token Play doesn't know: 404; Google errors: 502", async () => {
   reset({ ackStatus: 500 }); assert.equal((await call({ productId: "supporter", purchaseToken: TOKEN })).status, 502);
 });
 
+await test("GET setup check: configured, Google ok, Play access from the dummy-token answer", async () => {
+  reset({ getStatus: 400 });
+  const r = await new Promise((done) => apiHandler({ method: "GET", headers: {}, query: {}, url: "/api/supporter" }, { setHeader() {}, status(c) { this.c = c; return this; }, json(b) { done({ status: this.c, body: b }); } }));
+  assert.deepEqual(r.body, { configured: true, google: "ok", play: "ok" });
+});
+
 // ---- client --------------------------------------------------------------------
 const dg = { purchases: [], details: [{ itemId: "supporter", title: "Supporter (Śpiewnik – Learn by Song)", description: "Say thanks", price: { currency: "GBP", value: "1.99" } }], showResult: "ok" };
 const store = new Map();

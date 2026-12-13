@@ -20,6 +20,14 @@
 //    -> 503 { error: "not_configured" }           no service account secret yet
 //  Calling it again for the same token is safe (already acknowledged → 200).
 //
+//  GET /api/supporter  (no sign-in; reveals nothing secret) — setup check:
+//    -> 200 { configured, google, play }
+//       configured  the secret exists
+//       google      "ok" | "error" | null   Google accepted the service account
+//       play        "ok" | "no_access" | "error" | null   Play lets it read this
+//                   app's purchases (checked with a dummy token: "invalid token"
+//                   means access works; "insufficient permissions" means not yet)
+//
 //  SETUP — Cloudflare Pages secret (Martin; the value never goes in the repo,
 //  the docs or a chat):
 //    GOOGLE_SERVICE_ACCOUNT_JSON   the whole JSON key file of a Google Cloud
@@ -62,12 +70,29 @@ export async function googleToken() {
   return cached.token;
 }
 
+// Setup check for GET: is the secret there, does Google accept it, does Play
+// let it read this app's purchases? Uses a dummy token, so nothing real is read.
+let statusCache = { at: 0, value: null };
+export async function setupStatus() {
+  if (!process.env.GOOGLE_SERVICE_ACCOUNT_JSON) return { configured: false, google: null, play: null };
+  if (statusCache.value && Date.now() - statusCache.at < 60000) return statusCache.value;
+  let token;
+  try { token = await googleToken(); } catch { return (statusCache = { at: Date.now(), value: { configured: true, google: "error", play: null } }).value; }
+  let play = "error";
+  try {
+    const r = await fetch(`${API}/${PACKAGE}/purchases/products/${PRODUCTS[0]}/tokens/setup-check-not-a-real-token`, { headers: { Authorization: "Bearer " + token } });
+    play = r.status === 401 || r.status === 403 ? "no_access" : [400, 404, 410].includes(r.status) ? "ok" : "error";
+  } catch { play = "error"; }
+  return (statusCache = { at: Date.now(), value: { configured: true, google: "ok", play } }).value;
+}
+
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", ALLOW_HEADERS);
   if (req.method === "OPTIONS") return res.status(204).end();
   res.setHeader("Cache-Control", "private, no-store");
+  if (req.method === "GET") return res.status(200).json(await setupStatus());
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST." });
 
   const user = await getUser(req);
