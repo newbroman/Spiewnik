@@ -78,12 +78,19 @@ export async function setupStatus() {
   if (statusCache.value && Date.now() - statusCache.at < 60000) return statusCache.value;
   let token;
   try { token = await googleToken(); } catch { return (statusCache = { at: Date.now(), value: { configured: true, google: "error", play: null } }).value; }
-  let play = "error";
+  let play = "error", reason = null;
   try {
     const r = await fetch(`${API}/${PACKAGE}/purchases/products/${PRODUCTS[0]}/tokens/setup-check-not-a-real-token`, { headers: { Authorization: "Bearer " + token } });
     play = r.status === 401 || r.status === 403 ? "no_access" : [400, 404, 410].includes(r.status) ? "ok" : "error";
+    // Google's reason code (e.g. permissionDenied, accessNotConfigured), not secret:
+    // tells "wait for Play's permissions" apart from "switch the API on".
+    if (play !== "ok") {
+      const j = await r.json().catch(() => null);
+      const e = j && j.error;
+      reason = (e && ((e.errors && e.errors[0] && e.errors[0].reason) || e.status)) || String(r.status);
+    }
   } catch { play = "error"; }
-  return (statusCache = { at: Date.now(), value: { configured: true, google: "ok", play } }).value;
+  return (statusCache = { at: Date.now(), value: { configured: true, google: "ok", play, ...(reason ? { reason: String(reason).slice(0, 60) } : {}) } }).value;
 }
 
 export default async function handler(req, res) {
