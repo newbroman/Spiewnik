@@ -9,13 +9,14 @@
 //  /api/translate op "usage" as `keys`.
 //
 //  CONTRACT — POST, JSON body, Authorization: Bearer <supabase token>
-//    { op: "set", service: "openai", key: string }   empty key = remove
+//    { op: "set", service: "openai" | "youtube", key: string }   empty = remove
+//    { op: "set", service: "spotify", id: string, secret: string } both empty = remove
 //    -> 200 { ok: true, service, hasKey: boolean }
 //    -> 400 { error: "invalid_key", message }  ·  400 unknown service
 //    -> 401 not signed in  ·  502 the service couldn't check the key
 //    -> 503 { error: "store_unavailable" } (e.g. migration 003 not applied)
 //
-//  Services: "openai" (stage B). YouTube and Spotify follow in stage C.
+//  Services: "openai" (stage B); "youtube" and "spotify" (stage C, optional).
 // ============================================================================
 
 import { getUser, ALLOW_HEADERS } from "./_auth.js";
@@ -36,6 +37,42 @@ export const SERVICES = {
       } catch { return "unavailable"; }
     },
     name: "OpenAI",
+  },
+  youtube: {
+    kind: "youtube",
+    looksLike: (k) => /^[A-Za-z0-9_-]{30,60}$/.test(k),
+    check: async (k) => {
+      try {
+        // videos.list costs 1 unit of the user's own daily quota.
+        const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=id&id=dQw4w9WgXcQ&key=${encodeURIComponent(k)}`);
+        if (r.ok) return "ok";
+        const body = await r.text().catch(() => "");
+        if (r.status === 400 || /API_KEY_INVALID|keyInvalid/i.test(body)) return "invalid";
+        if (r.status === 403 && /accessNotConfigured|SERVICE_DISABLED|has not been used|disabled/i.test(body)) return "not_enabled";
+        if (r.status === 403) return "invalid";
+        return "unavailable";
+      } catch { return "unavailable"; }
+    },
+    name: "YouTube",
+    notEnabled: "That key works, but the YouTube Data API v3 isn't switched on for it. Enable it in Google Cloud Console, then save again.",
+  },
+  // Two values: a Spotify app's client id and secret (developer.spotify.com).
+  spotify: {
+    kinds: ["spotify_id", "spotify_secret"],
+    looksLike: (id, secret) => /^[A-Za-z0-9]{20,64}$/.test(id) && /^[A-Za-z0-9]{20,64}$/.test(secret),
+    check: async (id, secret) => {
+      try {
+        const r = await fetch("https://accounts.spotify.com/api/token", {
+          method: "POST",
+          headers: { Authorization: "Basic " + Buffer.from(`${id}:${secret}`).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" },
+          body: "grant_type=client_credentials",
+        });
+        if (r.ok) return "ok";
+        if (r.status === 400 || r.status === 401) return "invalid";
+        return "unavailable";
+      } catch { return "unavailable"; }
+    },
+    name: "Spotify",
   },
 };
 
@@ -59,17 +96,28 @@ export default async function handler(req, res) {
   const svc = Object.prototype.hasOwnProperty.call(SERVICES, service) ? SERVICES[service] : null;
   if (!svc) return res.status(400).json({ error: "Unknown service." });
 
-  const key = String(body.key == null ? "" : body.key).trim();
-  if (key) {
-    if (!svc.looksLike(key)) return res.status(400).json({ error: "invalid_key", message: `That doesn't look like a${/^[AEIOU]/.test(svc.name) ? "n" : ""} ${svc.name} key.` });
-    const verdict = await svc.check(key);
-    if (verdict === "invalid") return res.status(400).json({ error: "invalid_key", message: `${svc.name} rejected that key. Check you copied the whole key.` });
+  // Spotify is two values; the others one. vals = what gets checked and saved.
+  const vals = svc.kinds
+    ? [String(body.id == null ? "" : body.id).trim(), String(body.secret == null ? "" : body.secret).trim()]
+    : [String(body.key == null ? "" : body.key).trim()];
+  const removing = vals.every((v) => !v);
+  if (!removing) {
+    const an = /^[AEIOU]/.test(svc.name) ? "an" : "a";
+    if (vals.some((v) => !v) || !svc.looksLike(...vals)) {
+      return res.status(400).json({ error: "invalid_key", message: svc.kinds ? `Add both the client ID and the client secret of your ${svc.name} app.` : `That doesn't look like ${an} ${svc.name} key.` });
+    }
+    const verdict = await svc.check(...vals);
+    if (verdict === "invalid") return res.status(400).json({ error: "invalid_key", message: `${svc.name} rejected ${svc.kinds ? "those details" : "that key"}. Check you copied ${svc.kinds ? "them" : "the whole key"}.` });
+    if (verdict === "not_enabled") return res.status(400).json({ error: "api_not_enabled", message: svc.notEnabled });
     if (verdict !== "ok") return res.status(502).json({ error: "service_unavailable", message: `Couldn't reach ${svc.name} to check the key. Try again.` });
   }
 
   try {
-    const saved = await rpc(user, "set_user_key", { p_kind: svc.kind, p_key: key || null });
-    return res.status(200).json({ ok: true, service, hasKey: !!saved });
+    const kinds = svc.kinds || [svc.kind];
+    for (let i = 0; i < kinds.length; i++) {
+      await rpc(user, "set_user_key", { p_kind: kinds[i], p_key: removing ? null : vals[i] });
+    }
+    return res.status(200).json({ ok: true, service, hasKey: !removing });
   } catch (e) {
     console.log("keys: save failed", e && e.message, e && e.detail);
     return res.status(503).json({ error: "store_unavailable", message: "Couldn't save the key right now." });

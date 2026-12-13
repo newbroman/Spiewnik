@@ -19,7 +19,7 @@ import Feedback, { FeedbackChooser, openPlayFeedback } from "./views/Feedback.js
 import { toastBus } from "./lib/toast.js";
 import { DEMO_SONG, demoSongRow } from "./lib/demoSong.js";
 import { fetchUsage, setDeeplKey, translateLines } from "./lib/translate.js";
-import { setOwnKey, hasOwn } from "./lib/keys.js";
+import { setOwnKey } from "./lib/keys.js";
 import { getCachedLibrary, getCachedProfile, putCachedLibrary, putCachedProfile, putCachedSong } from "./lib/offlineCache.js";
 import { getRecent, isTWA, pushRecent } from "./lib/local.js";
 import { PENDING_LIST_KEY, PENDING_SHARE_KEY, decodeList, findMediaLink, listUrl, shareUrl, ssGet, ssSet } from "./lib/shareList.js";
@@ -242,12 +242,14 @@ export default function App() {
     flash(key ? t("tKeySaved") : t("tKeyRemoved"));
     return true;
   }
-  async function saveOpenAIKey(key) {
-    const res = await setOwnKey("openai", key);
+  // Save or remove a user's own key: "openai" | "youtube" (string), "spotify" ({ id, secret }).
+  async function saveOwnKey(service, key) {
+    const res = await setOwnKey(service, key);
     if (!res.ok) { flash(t("tKeyErr", { msg: res.error })); return false; }
-    setUsage((u) => ({ ...(u || {}), keys: { ...((u && u.keys) || {}), openai: res.hasKey } }));
+    setUsage((u) => ({ ...(u || {}), keys: { ...((u && u.keys) || {}), [service]: res.hasKey } }));
     refreshUsage();
-    flash(key ? t("tKeySaved") : t("tKeyRemoved"));
+    const removing = typeof key === "object" ? !(key.id || key.secret) : !key;
+    flash(removing ? t("tKeyRemoved") : t("tKeySaved"));
     return true;
   }
   async function saveTargetLang(name) {
@@ -506,7 +508,7 @@ export default function App() {
           onAdd={importList} onSkip={() => { clearPendingList(); go("list"); }} />
       )}
       {view === "settings" && (
-        <Settings usage={usage} hasOwnKey={hasOwnKey} hasOpenAIKey={hasOwn(usage, "openai")} onSaveOpenAI={saveOpenAIKey} targetLang={targetLang}
+        <Settings usage={usage} hasOwnKey={hasOwnKey} ownKeys={(usage && usage.keys) || {}} onSaveOwn={saveOwnKey} targetLang={targetLang}
           onSave={saveDeeplKey} onSaveTarget={saveTargetLang} onBack={() => back()}
           missingAlbums={songs.filter((s) => !(s.album && s.album.trim())).length} onBackfill={backfillAlbums}
           missingTitles={songs.filter((s) => s.title && s.title.trim() && !(s.titleEn && s.titleEn.trim())).length}

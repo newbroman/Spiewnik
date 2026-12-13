@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { apiHeaders } from "../supabase.js";
 import { useT } from "../lib/i18nContext.js";
 
-// Browse an owned artist's Spotify catalogue: albums & singles -> an album's
+// Browse an artist's catalogue on Deezer (no key): albums & singles -> an album's
 // tracks -> add any to the library. Reuses the search picker's row styling.
 export default function Discover({ artist, language, onBack, onCreate, flash }) {
   const t = useT();

@@ -4,8 +4,8 @@
 //  Looks up songs by artist and/or title across several catalogues and merges
 //  the results, so niche repertoire (e.g. Polish artists) still shows up when
 //  one source is thin. Sources, in priority order:
-//    1. Spotify  — broadest catalogue, cleanest metadata (reuses the client
-//                  credentials already set for playback: SPOTIFY_CLIENT_ID/SECRET)
+//    1. Spotify  — only with the USER'S OWN Spotify app (Settings; Martin,
+//                  12 Dec 2026: no shared Spotify key)
 //    2. iTunes   — free, no key, good mainstream international coverage
 //    3. Deezer   — free, no key, strong European catalogue
 //  Any source that is unconfigured or fails is simply skipped.
@@ -18,34 +18,18 @@
 //  are marked private / no-store rather than CDN-cacheable.
 // ============================================================================
 
-import { authorized, ALLOW_HEADERS } from "./_auth.js";
+import { ALLOW_HEADERS } from "./_auth.js";
+import { mediaKeys, spotifyToken } from "./_ownkeys.js";
 // Accent/case-insensitive fold, so "Życie" and "Zycie" count as the same song.
 import { makeLru, fold } from "./_lru.js";
 
 const cache = makeLru(200);
 const TTL = 60 * 60 * 1000;
 
-let spToken = { token: null, exp: 0 };
-async function spotifyToken() {
-  const id = process.env.SPOTIFY_CLIENT_ID, secret = process.env.SPOTIFY_CLIENT_SECRET;
-  if (!id || !secret) return null;
-  if (spToken.token && Date.now() < spToken.exp) return spToken.token;
-  const r = await fetch("https://accounts.spotify.com/api/token", {
-    method: "POST",
-    headers: {
-      Authorization: "Basic " + Buffer.from(`${id}:${secret}`).toString("base64"),
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: "grant_type=client_credentials",
-  });
-  if (!r.ok) return null;
-  const j = await r.json();
-  spToken = { token: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000 };
-  return spToken.token;
-}
 
-async function fromSpotify(q) {
-  const token = await spotifyToken();
+async function fromSpotify(q, mk) {
+  if (!mk.spotifyId) return [];
+  const token = await spotifyToken(mk.spotifyId, mk.spotifySecret);
   if (!token) return [];
   const r = await fetch(
     `https://api.spotify.com/v1/search?type=track&limit=25&q=${encodeURIComponent(q)}`,
@@ -94,17 +78,18 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", ALLOW_HEADERS);
   if (req.method === "OPTIONS") return res.status(204).end();
   res.setHeader("Cache-Control", "private, no-store");
-  if (!(await authorized(req))) return res.status(401).json({ error: "Unauthorized" });
+  const mk = await mediaKeys(req, { spotify: true });
+  if (!mk.ok) return res.status(401).json({ error: "Unauthorized" });
 
   const q = (req.query.q || "").toString().trim().slice(0, 200);
   if (!q) return res.status(200).json({ results: [] });
-  const key = fold(q);
+  const key = (mk.spotifyId ? "sp|" : "") + fold(q); // Spotify users get different results
   const hit = cache.get(key);
   if (hit) return res.status(200).json({ results: hit });
 
   try {
     const [sp, it, dz] = await Promise.all([
-      fromSpotify(q).catch(() => []),
+      fromSpotify(q, mk).catch(() => []),
       fromItunes(q).catch(() => []),
       fromDeezer(q).catch(() => []),
     ]);

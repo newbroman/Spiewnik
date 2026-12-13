@@ -3,27 +3,30 @@
 //
 //  Given a song title (and artist), finds the best-matching YouTube video and
 //  returns its id, so the app can embed a player that plays the FULL track
-//  inline (free). Uses the YouTube Data API v3.
-//    YOUTUBE_API_KEY   (from console.cloud.google.com, no card needed)
+//  inline (free). Uses the YouTube Data API v3 on the USER'S OWN key (saved
+//  in Settings through /api/keys; Martin, 12 Dec 2026: no shared fallback).
+//  Without one: 403 { error: "own_key_required" } (the Reader then just hides
+//  YouTube and does not save "no video" on the song).
 //
 //  GET /api/youtube?title=Houston&artist=Daria%20ze%20%C5%9Al%C4%85ska
 //    -> { id, title, channel }   (id null if nothing matched)
 // ============================================================================
 
-import { authorized, ALLOW_HEADERS } from "./_auth.js";
+import { ALLOW_HEADERS } from "./_auth.js";
+import { mediaKeys, NEED_KEY } from "./_ownkeys.js";
 
 
 export default async function handler(req, res) {
-  const KEY = process.env.YOUTUBE_API_KEY;
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", ALLOW_HEADERS);
   if (req.method === "OPTIONS") return res.status(204).end();
   res.setHeader("Cache-Control", "private, no-store");
 
-  if (!(await authorized(req))) return res.status(401).json({ error: "Unauthorized" });
-
-  if (!KEY) return res.status(500).json({ error: "YOUTUBE_API_KEY not set on the server." });
+  const mk = await mediaKeys(req, { youtube: true });
+  if (!mk.ok) return res.status(401).json({ error: "Unauthorized" });
+  const KEY = mk.youtube;
+  if (!KEY) return res.status(403).json(NEED_KEY("YouTube"));
 
   const title = (req.query.title || "").toString().trim();
   const artist = (req.query.artist || "").toString().trim();
@@ -31,7 +34,7 @@ export default async function handler(req, res) {
 
   try {
     const q = encodeURIComponent(`${artist} ${title} official`.trim());
-    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=5&q=${q}&key=${KEY}`;
+    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=5&q=${q}&key=${encodeURIComponent(KEY)}`;
     const r = await fetch(url);
     if (!r.ok) throw new Error(`YouTube ${r.status}`);
     const j = await r.json();

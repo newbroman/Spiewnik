@@ -2,35 +2,17 @@
 //  Spotify lookup proxy — Vercel serverless function (served at /api/spotify)
 //
 //  Given a song title (and artist), finds the best-matching Spotify track and
-//  returns its id, so the app can embed a player. Uses the Client Credentials
-//  flow — app-only, no user login — so it needs just two server env vars:
-//    SPOTIFY_CLIENT_ID
-//    SPOTIFY_CLIENT_SECRET
-//  Get them free (no card) at developer.spotify.com/dashboard → Create app.
+//  returns its id, so the app can embed a player. Client Credentials flow on
+//  the USER'S OWN Spotify app (client id + secret saved in Settings through
+//  /api/keys; Martin, 12 Dec 2026: no shared fallback). Since Feb 2026 a
+//  Spotify developer app needs Premium. Without keys: 403 own_key_required.
 //
 //  GET /api/spotify?title=Houston&artist=Daria%20ze%20%C5%9Al%C4%85ska
 //    -> { id, name, artist, url, embedUrl }  (id null if nothing matched)
 // ============================================================================
 
-import { authorized, ALLOW_HEADERS } from "./_auth.js";
-
-let tokenCache = { token: null, exp: 0 };
-
-async function getToken(id, secret) {
-  if (tokenCache.token && Date.now() < tokenCache.exp) return tokenCache.token;
-  const r = await fetch("https://accounts.spotify.com/api/token", {
-    method: "POST",
-    headers: {
-      Authorization: "Basic " + Buffer.from(`${id}:${secret}`).toString("base64"),
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: "grant_type=client_credentials",
-  });
-  if (!r.ok) throw new Error(`Spotify token error ${r.status}`);
-  const j = await r.json();
-  tokenCache = { token: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000 };
-  return tokenCache.token;
-}
+import { ALLOW_HEADERS } from "./_auth.js";
+import { mediaKeys, spotifyToken, NEED_KEY } from "./_ownkeys.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -39,20 +21,17 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(204).end();
   res.setHeader("Cache-Control", "private, no-store");
 
-  if (!(await authorized(req))) return res.status(401).json({ error: "Unauthorized" });
-
-  const id = process.env.SPOTIFY_CLIENT_ID;
-  const secret = process.env.SPOTIFY_CLIENT_SECRET;
-  if (!id || !secret) {
-    return res.status(500).json({ error: "SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET not set on the server." });
-  }
+  const mk = await mediaKeys(req, { spotify: true });
+  if (!mk.ok) return res.status(401).json({ error: "Unauthorized" });
+  if (!mk.spotifyId) return res.status(403).json(NEED_KEY("Spotify"));
 
   const title = (req.query.title || "").toString().trim();
   const artist = (req.query.artist || "").toString().trim();
   if (!title) return res.status(400).json({ error: "Missing title." });
 
   try {
-    const token = await getToken(id, secret);
+    const token = await spotifyToken(mk.spotifyId, mk.spotifySecret);
+    if (!token) return res.status(400).json({ error: "own_key_invalid", service: "Spotify", message: "Spotify refused your app's client id or secret. Check them in Settings." });
     const q = encodeURIComponent(`${title} ${artist}`.trim());
     const r = await fetch(`https://api.spotify.com/v1/search?q=${q}&type=track&limit=5`, {
       headers: { Authorization: `Bearer ${token}` },

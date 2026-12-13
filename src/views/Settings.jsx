@@ -5,16 +5,20 @@ import { useT } from "../lib/i18nContext.js";
 
 const DEEPL_SIGNUP = "https://www.deepl.com/pro-api";
 const OPENAI_SIGNUP = "https://platform.openai.com/api-keys";
+const YOUTUBE_SIGNUP = "https://console.cloud.google.com/apis/library/youtube.googleapis.com";
+const SPOTIFY_SIGNUP = "https://developer.spotify.com/dashboard";
 
-// One card for a user's own service key (OpenAI now; YouTube and Spotify later).
-// `onSave(key)` resolves to true when saved; "" removes the key.
-function OwnKeyCard({ title, has, status, what, steps, signup, signupLabel, placeholder, hint, onSave }) {
+// One card for a user's own service key(s): OpenAI and YouTube take one field,
+// Spotify two (client ID and secret). `onSave(values)` gets an array in field
+// order and resolves to true when saved; all-empty removes the key.
+function OwnKeyCard({ title, has, status, what, steps, signup, signupLabel, fields, hint, onSave }) {
   const t = useT();
-  const [key, setKey] = useState("");
+  const [vals, setVals] = useState(() => fields.map(() => ""));
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
-  const save = async () => { if (!key.trim() || busy) return; setBusy(true); const ok = await onSave(key.trim()); setBusy(false); if (ok) setKey(""); };
-  const remove = async () => { setBusy(true); await onSave(""); setBusy(false); };
+  const filled = vals.every((v) => v.trim());
+  const save = async () => { if (!filled || busy) return; setBusy(true); const ok = await onSave(vals.map((v) => v.trim())); setBusy(false); if (ok) setVals(fields.map(() => "")); };
+  const remove = async () => { setBusy(true); await onSave(fields.map(() => "")); setBusy(false); };
   return (
     <div className="setcard" style={{ marginTop: 16 }}>
       <h3>{title}</h3>
@@ -25,14 +29,17 @@ function OwnKeyCard({ title, has, status, what, steps, signup, signupLabel, plac
         <p>{steps}</p>
         <a className="findbtn" href={signup} target="_blank" rel="noreferrer">{signupLabel}</a>
       </div>
-      <div className="pwfield">
-        <input type={show ? "text" : "password"} value={key} placeholder={has ? t("enterNewKey") : placeholder}
-          autoCapitalize="off" autoCorrect="off" spellCheck={false}
-          onChange={(e) => setKey(e.target.value)} onKeyDown={(e) => e.key === "Enter" && save()} />
-        <button type="button" className="pweye" onClick={() => setShow((v) => !v)} aria-label={show ? t("hide") : t("show")}>{show ? t("hide") : t("show")}</button>
-      </div>
+      {fields.map((f, i) => (
+        <div className="pwfield" key={i} style={i ? { marginTop: 8 } : undefined}>
+          <input type={show ? "text" : "password"} value={vals[i]} placeholder={has ? t("enterNewKey") : f}
+            aria-label={f} autoCapitalize="off" autoCorrect="off" spellCheck={false}
+            onChange={(e) => { const v = e.target.value; setVals((a) => a.map((x, j) => (j === i ? v : x))); }}
+            onKeyDown={(e) => e.key === "Enter" && save()} />
+          {i === 0 && <button type="button" className="pweye" onClick={() => setShow((v) => !v)} aria-label={show ? t("hide") : t("show")}>{show ? t("hide") : t("show")}</button>}
+        </div>
+      ))}
       <div className="setbtns">
-        <button className="save" onClick={save} disabled={busy || !key.trim()}>{busy ? t("keyChecking") : t("saveKey")}</button>
+        <button className="save" onClick={save} disabled={busy || !filled}>{busy ? t("keyChecking") : t("saveKey")}</button>
         {has && <button className="cancel" onClick={remove} disabled={busy}>{t("remove")}</button>}
       </div>
       <p className="hint2">{hint}</p>
@@ -43,7 +50,7 @@ function OwnKeyCard({ title, has, status, what, steps, signup, signupLabel, plac
 // ---- Settings (translation language, allowance, your own DeepL and OpenAI keys)
 // `usage` is { hasKey, trial:{used,limit}, ai:{used,limit} } from the server
 // (null if not known yet). `onSave(key)` goes through /api/translate op:"setkey".
-export default function Settings({ usage, hasOwnKey, hasOpenAIKey, onSaveOpenAI, targetLang, onSave, onSaveTarget, onBack, missingAlbums, onBackfill, missingTitles, onBackfillTitles }) {
+export default function Settings({ usage, hasOwnKey, ownKeys, onSaveOwn, targetLang, onSave, onSaveTarget, onBack, missingAlbums, onBackfill, missingTitles, onBackfillTitles }) {
   const t = useT();
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
@@ -114,14 +121,32 @@ export default function Settings({ usage, hasOwnKey, hasOpenAIKey, onSaveOpenAI,
 
         <OwnKeyCard
           title={t("openaiKeyH")}
-          has={hasOpenAIKey}
-          status={hasOpenAIKey ? <p className="setstate ok">{t("openaiKeySetOk")}</p>
+          has={!!ownKeys.openai}
+          status={ownKeys.openai ? <p className="setstate ok">{t("openaiKeySetOk")}</p>
             : ai && typeof ai.limit === "number" ? <p className="setstate">{t("openaiTrial", { used: fmt(ai.used || 0), limit: fmt(ai.limit) })}</p>
             : null}
           what={t("openaiWhat")} steps={t("openaiSteps")}
           signup={OPENAI_SIGNUP} signupLabel={t("openaiGetKey")}
-          placeholder={t("openaiPaste")} hint={t("openaiHint")}
-          onSave={onSaveOpenAI} />
+          fields={[t("openaiPaste")]} hint={t("openaiHint")}
+          onSave={([k]) => onSaveOwn("openai", k)} />
+
+        <OwnKeyCard
+          title={t("youtubeKeyH")}
+          has={!!ownKeys.youtube}
+          status={<p className={ownKeys.youtube ? "setstate ok" : "setstate"}>{ownKeys.youtube ? t("youtubeKeySetOk") : t("youtubeKeyNone")}</p>}
+          what={t("youtubeWhat")} steps={t("youtubeSteps")}
+          signup={YOUTUBE_SIGNUP} signupLabel={t("youtubeGetKey")}
+          fields={[t("youtubePaste")]} hint={t("openaiHint")}
+          onSave={([k]) => onSaveOwn("youtube", k)} />
+
+        <OwnKeyCard
+          title={t("spotifyKeyH")}
+          has={!!ownKeys.spotify}
+          status={<p className={ownKeys.spotify ? "setstate ok" : "setstate"}>{ownKeys.spotify ? t("spotifyKeySetOk") : t("spotifyKeyNone")}</p>}
+          what={t("spotifyWhat")} steps={t("spotifySteps")}
+          signup={SPOTIFY_SIGNUP} signupLabel={t("spotifyGetKey")}
+          fields={[t("spotifyIdPaste"), t("spotifySecretPaste")]} hint={t("openaiHint")}
+          onSave={([id, secret]) => onSaveOwn("spotify", { id, secret })} />
 
         {(missingAlbums > 0 || bfMsg) && (
           <div className="setcard" style={{ marginTop: 16 }}>

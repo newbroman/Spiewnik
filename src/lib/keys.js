@@ -1,14 +1,16 @@
 import { apiHeaders } from "../supabase.js";
 
 // ---- Client side of /api/keys: users' own service keys ----------------------
-// Save (or, with "", remove) the user's own key for a service ("openai" now;
-// YouTube and Spotify later). The server checks the key with the service first
-// and never sends it back. Resolves to { ok:true, hasKey } or { ok:false, error }.
+// Save (or, with "", remove) the user's own key for a service: "openai" or
+// "youtube" take a string; "spotify" takes { id, secret }. The server checks
+// the key with the service first and never sends it back.
+// Resolves to { ok:true, hasKey } or { ok:false, error }.
 export async function setOwnKey(service, key) {
+  const payload = key && typeof key === "object" ? { id: key.id || "", secret: key.secret || "" } : { key: key || "" };
   try {
     const r = await fetch("/api/keys", {
       method: "POST", headers: { "Content-Type": "application/json", ...apiHeaders() },
-      body: JSON.stringify({ op: "set", service, key: key || "" }),
+      body: JSON.stringify({ op: "set", service, ...payload }),
     });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j && j.ok) return { ok: true, hasKey: !!j.hasKey };
@@ -16,5 +18,3 @@ export async function setOwnKey(service, key) {
   } catch (e) { return { ok: false, error: e.message || "network" }; }
 }
 
-// Which own keys are saved, from the usage response's `keys` (migration 003).
-export const hasOwn = (usage, service) => !!(usage && usage.keys && usage.keys[service]);

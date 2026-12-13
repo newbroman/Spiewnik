@@ -12,6 +12,7 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
   const [language, setLanguage] = useState("Polish");
   const [q, setQ] = useState(initialQuery);
   const [results, setResults] = useState([]);
+  const [needKey, setNeedKey] = useState("");    // "Spotify" when a pasted link needs the user's own app
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -46,6 +47,7 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
       const r = await fetch(endpoint, { headers: apiHeaders() });
       const j = await r.json();
       if (my !== seqRef.current) return;              // a newer search superseded this one
+      setNeedKey(j && j.error === "own_key_required" ? j.service || "Spotify" : "");
       setResults(Array.isArray(j.results) ? j.results : []);
     } catch { if (my === seqRef.current) setResults([]); }
     finally { if (my === seqRef.current) setBusy(false); }
@@ -187,7 +189,7 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
                 </button>
               ))}
               {searched && !busy && !aiBusy && results.length === 0 && (
-                <div className="noresults">{t("noMatches")}</div>
+                <div className="noresults">{needKey ? t("spotifyLinkNeedsKey") : t("noMatches")}</div>
               )}
             </div>
 
