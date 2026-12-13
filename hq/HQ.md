@@ -43,6 +43,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 | 2026-12-10 | Search/Discover on Deezer and iTunes; Spotify only for Premium users | Martin |
 | 2026-12-12 | Śpiewnik moves under the Hollingham Apps coordinator; the old chat is archived | Martin |
 | 2026-12-12 | **Rethink (supersedes 10 Dec money decisions)**: the app is **free with a supporter fee**; rely on users' own keys as much as possible: **own OpenAI key** as well as DeepL; **no song limit**; **own Spotify and YouTube API keys as options**. Wrapper 1.3.0 with Play Billing still needed (for the supporter product) | Martin |
+| 2026-12-13 | Data safety: the **cautious** option: declare Financial info → Purchase history (collected, not stored/ephemeral, app functionality, not shared) for the supporter purchase, and mention users' saved keys under Other user-generated content (collected, stored, app functionality, not shared) | Martin |
 | 2026-12-12 | Details of the rethink: supporter fee is a **one-off** in-app product (price his); a **smaller free trial** on his OpenAI and DeepL keys for users without their own (caps to be set); the **website stays blocked** outside the Play app; Spotify and YouTube **only with the user's own keys** (no fallback to his; Deezer and iTunes still find songs) | Martin |
 
 ## Waiting for Martin (12 Dec)
