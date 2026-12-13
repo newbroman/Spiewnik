@@ -41,10 +41,26 @@ export function isTWA() {
       sessionStorage.setItem("spiewnik.twa", "1");
       const pkg = document.referrer.slice("android-app://".length).split("/")[0];
       if (pkg) sessionStorage.setItem("spiewnik.pkg", pkg);
+      try { localStorage.setItem(APP_SEEN, "1"); } catch {}
       return true;
     }
     return sessionStorage.getItem("spiewnik.twa") === "1";
   } catch { return false; }
+}
+
+// "The website stops outside the Play app" (Martin, 10 Dec; kept 12 Dec).
+// The app shares the phone browser's storage, so once it has opened here we
+// remember it: sign-in and email links that come back to the site on that
+// phone keep working. Everywhere else the site shows "Get it on Google Play".
+// localhost is left open for development. A page-level gate only: the API
+// can't tell the app from a browser.
+const APP_SEEN = "spiewnik.app-seen";
+export function webGateOn() {
+  try {
+    if (window.location.hostname === "localhost") return false;
+    if (isTWA()) return false;
+    return localStorage.getItem(APP_SEEN) !== "1";
+  } catch { return true; }
 }
 
 // Which Play package launched us (old app.spiewnik.twa or new

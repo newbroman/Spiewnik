@@ -163,6 +163,12 @@ const EN = {
   supportThanks: "♥ Thank you for supporting Śpiewnik!",
   supportPending: "♥ Thank you! Google Play is still confirming the payment; it will show here once it’s done.",
   supportError: "The payment didn’t go through. Nothing was charged; please try again later.",
+  // website gate (stage E)
+  gateBody: "Śpiewnik now lives in its Android app. Install it from Google Play and sign in with the same account: your songs are all there.",
+  gateBtn: "Get it on Google Play",
+  gateNote: "If you came here from an email to confirm your account or change your password, that has worked: open the app and sign in.",
+  gatePrivacy: "Privacy policy",
+  gateDelete: "Delete your account",
   // ---- nav & onboarding ----
   back: "Back", menu: "More options", close: "Close",
   authGoogle: "Continue with Google", authOr: "or",
@@ -366,6 +372,11 @@ const PL = {
   supportThanks: "♥ Dziękujemy za wsparcie Śpiewnika!",
   supportPending: "♥ Dziękujemy! Google Play wciąż potwierdza płatność; pojawi się tutaj, gdy się zakończy.",
   supportError: "Płatność się nie powiodła. Nic nie zostało pobrane; spróbuj ponownie później.",
+  gateBody: "Śpiewnik działa teraz w aplikacji na Androida. Zainstaluj ją z Google Play i zaloguj się tym samym kontem: wszystkie twoje piosenki tam są.",
+  gateBtn: "Pobierz z Google Play",
+  gateNote: "Jeśli trafiłeś tu z e-maila, aby potwierdzić konto lub zmienić hasło, to się udało: otwórz aplikację i zaloguj się.",
+  gatePrivacy: "Polityka prywatności",
+  gateDelete: "Usuń konto",
   // ---- nav & onboarding ----
   back: "Wstecz", menu: "Więcej opcji", close: "Zamknij",
   authGoogle: "Kontynuuj z Google", authOr: "lub",

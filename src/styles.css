@@ -487,3 +487,6 @@
 }
 
 .lockcard .googlenote{ margin:8px 2px 0; font-size:11.5px; line-height:1.45; color:var(--mist-dim); text-align:center; }
+/* "Get it on Google Play" gate (task 22, stage E) */
+.lockcard .gateplay{ display:block; margin-top:14px; background:var(--rose); color:#20140f; border-radius:12px; padding:13px; font-weight:600; font-size:15px; text-decoration:none; min-height:44px; box-sizing:border-box; }
+.lockcard .googlenote a{ color:var(--mist-dim); }

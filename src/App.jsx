@@ -21,7 +21,8 @@ import { DEMO_SONG, demoSongRow } from "./lib/demoSong.js";
 import { fetchUsage, setDeeplKey, translateLines } from "./lib/translate.js";
 import { setOwnKey } from "./lib/keys.js";
 import { getCachedLibrary, getCachedProfile, putCachedLibrary, putCachedProfile, putCachedSong } from "./lib/offlineCache.js";
-import { getRecent, isTWA, pushRecent } from "./lib/local.js";
+import { getRecent, isTWA, pushRecent, webGateOn } from "./lib/local.js";
+import GetTheApp from "./views/GetTheApp.jsx";
 import { PENDING_LIST_KEY, PENDING_SHARE_KEY, decodeList, findMediaLink, listUrl, shareUrl, ssGet, ssSet } from "./lib/shareList.js";
 
 // Views that show one song; their URL carries ?song=<id> so a reload reopens it.
@@ -46,6 +47,7 @@ export default function App() {
   const [toast, setToast] = useState("");
   const [showTour, setShowTour] = useState(false);
   const [recovery, setRecovery] = useState(false);   // arrived from a password-reset link
+  const [gateOn] = useState(webGateOn);              // a browser outside the Play app (stage E)
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine !== false));
   const [loadFailed, setLoadFailed] = useState(false); // showing cached songs because the server didn't answer
   const [authMode, setAuthMode] = useState("signin");
@@ -442,6 +444,10 @@ export default function App() {
   // =========================================================================
   if (recovery) {
     return <Shell lang={targetLang}><SetNewPassword onDone={() => { setRecovery(false); flash(t("tPwUpdated")); }} /><Toast toast={toast} /></Shell>;
+  }
+  // Outside the Play app the site stops here (password resets above still work).
+  if (gateOn) {
+    return <Shell lang={targetLang}><GetTheApp /><Toast toast={toast} /></Shell>;
   }
   if (session === undefined) {
     return <Shell lang={targetLang}><div className="splash">Śpiewnik…</div></Shell>;
