@@ -31,7 +31,7 @@
 What changed from the 10 Dec text: "a few free translations… add your own free DeepL key" becomes the monthly allowance plus own DeepL **and** OpenAI keys. "Each song resolves on YouTube and Spotify" becomes playback by pasted link or the user's own keys. The supporter purchase is new. Voice search and "Slow any line down to half speed" are gone from the list, to keep it short (both features still exist; put them back if you want them). "No ads, no tracking" stays: it is still true.
 
 Questions for Martin:
-- **DeepL "free key"**: DeepL's help page says API Free "can no longer be purchased". So the text says "a DeepL key", not "a free DeepL key". Settings still says "Get a free DeepL key"; I can change that too.
+- **DeepL "free key"** (checked 13 Dec): DeepL's developer docs still offer a "Free API Key" and describe the Free plan, and no closure notice turned up (the help centre can't be read automatically). Not confirmed by a real sign-up. The listing says "a DeepL key", which is true either way; the app's buttons keep "free" (Martin, 13 Dec).
 - **The website**: once stage E is live, the website only works inside the app. The listing doesn't need to say so.
 
 ## 2. Supporter product (Play Console, one-time product `supporter`)

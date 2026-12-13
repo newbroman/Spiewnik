@@ -100,7 +100,7 @@ It is a **web app** (Vite + React) with serverless API functions, Supabase for a
 - The Feedback button's package detection (`playPackage()`) inside the new app.
 - Cloudflare under real use: CPU limits on heavy lyric pages; only one lyric-finder run was tested.
 - The Supabase "keep-warm" ping that the old HQ page says runs every 3 days: where it runs was not checked (a free project pauses after a week idle).
-- Whether new users can still get a DeepL API Free key (DeepL's help page says API Free "can no longer be purchased").
+- Whether new users can still get a DeepL API Free key (DeepL's help page says API Free "can no longer be purchased"). (13 Dec, app lead: DeepL's developer docs still offer a free API key; a real sign-up not tried.)
 
 ## Gotchas
 - **Copying a file to the L14 under a name that already exists can deliver the old copy** (the bridge's staged store served a stale file on 10 Dec, so Martin signed the old bundle twice). Use a new file name each time, then rename on the L14 and check the checksum or contents.
