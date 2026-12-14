@@ -330,6 +330,8 @@
 .keyexplain h4{ margin:0 0 6px; font-size:13.5px; color:#f0ebe0; font-weight:600; }
 .keyexplain p{ margin:0 0 8px; font-size:12.5px; color:var(--mist-dim); line-height:1.5; }
 .keycard{ color:#e7cf9c !important; }
+.keywarn{ color:#f0b3a9 !important; font-weight:500; }
+.keyexplain .findbtn{ margin:0 8px 8px 0; }
 .upsell .keycard{ font-size:12.5px; }
 
 /* Shared-list import */
@@ -490,3 +492,21 @@
 /* "Get it on Google Play" gate (task 22, stage E) */
 .lockcard .gateplay{ display:block; margin-top:14px; background:var(--rose); color:#20140f; border-radius:12px; padding:13px; font-weight:600; font-size:15px; text-decoration:none; min-height:44px; box-sizing:border-box; }
 .lockcard .googlenote a{ color:var(--mist-dim); }
+
+/* ---- Reader ⋮ menu + fading auto-scroll pill ---- */
+.rmenuwrap{ position:relative; flex:none; }
+.rmenu{ position:absolute; right:0; top:calc(100% + 6px); min-width:220px; max-width:calc(100vw - 24px); max-height:calc(100vh - 90px); overflow-y:auto;
+  background:#222b3d; border:1px solid rgba(255,255,255,.14); border-radius:14px; box-shadow:0 12px 32px rgba(0,0,0,.5); padding:6px 0; z-index:20; }
+.rmgroup + .rmgroup{ border-top:1px solid var(--line); margin-top:4px; padding-top:4px; }
+.rmhead{ font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--mist-dim); padding:8px 16px 4px; }
+.rmitem{ display:flex; align-items:center; gap:8px; width:100%; text-align:left; background:none; border:0; color:#f3ede1; font:inherit; font-size:15px; padding:10px 16px; min-height:44px; cursor:pointer; }
+.rmitem:hover, .rmitem:focus-visible{ background:rgba(255,255,255,.06); outline:none; }
+.rmitem.on{ color:var(--rose); }
+.rmcheck{ width:16px; flex:none; text-align:center; }
+.aspill{ position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; align-items:center; gap:6px;
+  background:rgba(34,43,61,.95); border:1px solid var(--line); border-radius:999px; padding:4px 6px; z-index:15; transition:opacity .4s; box-shadow:0 6px 20px rgba(0,0,0,.4); }
+.aspill.faded{ opacity:.12; }
+.aspill span{ white-space:nowrap; font-size:13px; color:var(--mist); padding:0 4px; }
+.aspill button{ width:40px; height:40px; border-radius:50%; border:0; background:rgba(255,255,255,.08); color:#f3ede1; font-size:18px; cursor:pointer; }
+.aspill .asstop{ font-size:13px; }
+@media print{ .rmenuwrap, .aspill{ display:none !important; } }

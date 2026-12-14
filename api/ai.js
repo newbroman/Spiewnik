@@ -22,6 +22,7 @@
 //  found no candidate pages) costs nothing.
 //    401 { error: "Unauthorized" }
 //    429 { error: "ai_limit", message, limit }
+//    429 { error: "own_ai_limit", message, limit }  (own-key safety ceiling; header X-AI-Limit: own)
 //    503 { error: "usage_unavailable", message }   quota store unreachable
 //    503 { error: "Smart features not configured." }
 //    400 { error: "own_key_invalid", message }     the user's own key was refused
@@ -463,6 +464,10 @@ export default async function handler(req, res) {
   // 1. Check the allowance BEFORE any work.
   const gate = await gateAI(req);
   if (gate.status === 401) return res.status(401).json({ error: "Unauthorized" });
+  if (gate.status === 429 && gate.own) {
+    res.setHeader("X-AI-Limit", "own");
+    return res.status(429).json({ error: "own_ai_limit", message: `Safety limit: ${gate.limit} smart-feature uses a month on your own key. It resets next month.`, limit: gate.limit });
+  }
   if (gate.status === 429) return res.status(429).json({ error: "ai_limit", message: "You've reached this month's limit for the smart features.", limit: gate.limit });
   if (gate.status === 503) return res.status(503).json({ error: "usage_unavailable", message: "Usage tracking is unavailable right now. Please try again shortly." });
   if (!gate.own && !KEY) return res.status(503).json({ error: "Smart features not configured." });

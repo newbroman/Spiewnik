@@ -14,6 +14,46 @@ const WORD_SPLIT = /([\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*)/u;
 const lsGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
+// ---- The ⋮ menu: every reader action in one drop-down ---------------------
+// `sections` is a list of item lists (falsy entries skipped). An item is
+// { label, onClick, checked?, hint?, keepOpen? } or { heading }.
+function ReaderMenu({ label, sections }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const groups = sections.filter(Boolean).map((g) => g.filter(Boolean)).filter((g) => g.some((x) => !x.heading));
+  return (
+    <div className="rmenuwrap" ref={ref}>
+      <button className="icbtn" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label}
+        onClick={() => setOpen((v) => !v)}>⋮</button>
+      {open && (
+        <div className="rmenu" role="menu">
+          {groups.map((g, gi) => (
+            <div className="rmgroup" key={gi}>
+              {g.map((it, i) => it.heading ? (
+                <div className="rmhead" key={i}>{it.heading}</div>
+              ) : (
+                <button key={i} role={it.checked === undefined ? "menuitem" : "menuitemcheckbox"} aria-checked={it.checked === undefined ? undefined : !!it.checked}
+                  title={it.hint} className={"rmitem" + (it.checked ? " on" : "")}
+                  onClick={() => { it.onClick && it.onClick(); if (!it.keepOpen) setOpen(false); }}>
+                  <span className="rmcheck" aria-hidden="true">{it.checked ? "✓" : ""}</span>{it.label}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ---- Reader (study / side-by-side / immersive + player + auto-scroll) -------
 export default function Reader({ song, targetLang, onBack, onEdit, onPractice, onFoundMedia }) {
   const t = useT();
@@ -149,6 +189,17 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
     } catch {} finally { setEmojiBusy(false); }
   };
   const [scrollSpeed, setScrollSpeed] = useState(8);
+  // The auto-scroll control fades after a few seconds; any tap brings it back.
+  const [pillShown, setPillShown] = useState(true);
+  const pillTimer = useRef(0);
+  const wakePill = () => { setPillShown(true); clearTimeout(pillTimer.current); pillTimer.current = setTimeout(() => setPillShown(false), 3500); };
+  useEffect(() => {
+    if (!autoScroll) { clearTimeout(pillTimer.current); return; }
+    wakePill();
+    window.addEventListener("pointerdown", wakePill);
+    return () => { window.removeEventListener("pointerdown", wakePill); clearTimeout(pillTimer.current); };
+    // eslint-disable-next-line
+  }, [autoScroll]);
   // Once the teleprompter has been used, keep run-out space below the song so
   // the LAST line can roll up to the reading spot under the sticky player
   // (without it, scrolling hit the page bottom while several lines were still
@@ -197,34 +248,34 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
                  song.album ? song.album + (song.albumEn && norm(song.albumEn) !== norm(song.album) ? ` (${song.albumEn})` : "") : "",
                  song.language].filter(Boolean).join(" · ")}</p>
           </div>
-          {has ? <button className="icbtn" onClick={onPractice}>{t("practice")}</button> : null}
-          <button className="icbtn accent" onClick={onEdit}>{t("edit")}</button>
+          <ReaderMenu label={t("menuOptions")} sections={[
+            [
+              has && { label: t("practice"), onClick: onPractice },
+              { label: t("edit"), onClick: onEdit },
+            ],
+            has && [
+              { heading: t("readMode") },
+              { label: t("modeStudy"), checked: study, onClick: () => setMode("study") },
+              { label: t("modeSide"), checked: mode === "side", onClick: () => setMode("side") },
+              { label: t("immersive"), checked: immersive, onClick: () => setMode(immersive ? "side" : "immersive") },
+              !(immersive && !emoji) && { label: layout === "cols" ? "☰ " + t("layoutStack") : "▥ " + t("layoutCols"), hint: t(layout === "cols" ? "layoutToStack" : "layoutToCols"), onClick: toggleLayout },
+              study && { label: allRevealed ? t("hideAll") : t("revealAll"), onClick: toggleAll },
+            ],
+            [
+              avail.length > 0 && { heading: t("menuPlayer") },
+              avail.length > 1 && { label: "YouTube", checked: eff === "youtube", onClick: () => pick("youtube") },
+              avail.length > 1 && { label: "Spotify", checked: eff === "spotify", onClick: () => pick("spotify") },
+              avail.length > 0 && { label: collapsed ? t("playerExpand") : t("playerCollapse"), onClick: toggleCollapsed },
+              has && { label: t("autoScroll"), checked: autoScroll, onClick: () => setAutoScroll((v) => !v) },
+            ],
+            has && [
+              { label: "⎙ " + t("printSheet"), onClick: () => setPrinting(true) },
+              illustOk && !song.demo && { label: emojiBusy ? "…" : t("illustrate"), checked: !!emoji, onClick: illustrate, keepOpen: emojiBusy },
+            ],
+          ]} />
         </div>
         {avail.length > 0 && (
           <div className={"playerbox" + (collapsed ? " collapsed" : "")}>
-            <div className="plcontrols">
-              <button className="plcollapse" onClick={toggleCollapsed} aria-expanded={!collapsed}
-                aria-label={collapsed ? t("playerExpand") : t("playerCollapse")} title={collapsed ? t("playerExpand") : t("playerCollapse")}>
-                {collapsed ? "▾" : "▴"}
-              </button>
-              {avail.length > 1 ? (
-                <div className="srctoggle">
-                  <button className={eff === "youtube" ? "on" : ""} onClick={() => pick("youtube")}>YouTube</button>
-                  <button className={eff === "spotify" ? "on" : ""} onClick={() => pick("spotify")}>Spotify</button>
-                </div>
-              ) : <span />}
-              <div className="ascroll">
-                {autoScroll && (
-                  <>
-                    <button className="asstep" aria-label={t("ariaSlower")} onClick={() => setScrollSpeed((s) => Math.max(2, s - 3))}>−</button>
-                    <button className="asstep" aria-label={t("ariaFaster")} onClick={() => setScrollSpeed((s) => Math.min(44, s + 3))}>+</button>
-                  </>
-                )}
-                <button className={"autoscroll" + (autoScroll ? " on" : "")} onClick={() => setAutoScroll((v) => !v)} aria-pressed={autoScroll}>
-                  {autoScroll ? t("autoScroll") + " ●" : t("autoScroll")}
-                </button>
-              </div>
-            </div>
             <div className="plframe" aria-hidden={collapsed || undefined}>
             {eff === "youtube" ? (
               <iframe key={yt} className="yt" title="YouTube player"
@@ -239,30 +290,16 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
           </div>
         )}
       </div>
+      {autoScroll && (
+        <div className={"aspill" + (pillShown ? "" : " faded")} role="toolbar" aria-label={t("autoScroll")}
+          onPointerDown={wakePill}>
+          <button aria-label={t("ariaSlower")} onClick={() => { wakePill(); setScrollSpeed((x) => Math.max(2, x - 3)); }}>−</button>
+          <span>{t("autoScroll")}</span>
+          <button aria-label={t("ariaFaster")} onClick={() => { wakePill(); setScrollSpeed((x) => Math.min(44, x + 3)); }}>+</button>
+          <button className="asstop" aria-label={t("stopScroll")} onClick={() => setAutoScroll(false)}>■</button>
+        </div>
+      )}
       <div className="sheet">
-        {has && (
-          <div className="sheettools" role="toolbar" aria-label={t("readerTools")}>
-            <div className="modeseg" role="group" aria-label={t("readMode")}>
-              <button className={"stool" + (study ? " on" : "")} aria-pressed={study} onClick={() => setMode("study")}>{t("modeStudy")}</button>
-              <button className={"stool" + (mode === "side" ? " on" : "")} aria-pressed={mode === "side"} onClick={() => setMode("side")}>{t("modeSide")}</button>
-              <button className={"stool" + (immersive ? " on" : "")} aria-pressed={immersive} onClick={() => setMode(immersive ? "side" : "immersive")}>{t("immersive")}</button>
-            </div>
-            {!(immersive && !emoji) && (
-              <button className="stool" onClick={toggleLayout} aria-label={t(layout === "cols" ? "layoutToStack" : "layoutToCols")} title={t(layout === "cols" ? "layoutToStack" : "layoutToCols")}>
-                {layout === "cols" ? "▥ " + t("layoutCols") : "☰ " + t("layoutStack")}
-              </button>
-            )}
-            {study && (
-              <button className="stool" onClick={toggleAll} aria-pressed={allRevealed}>{allRevealed ? t("hideAll") : t("revealAll")}</button>
-            )}
-            <button className="stool" onClick={() => setPrinting(true)} aria-label={t("printSheetAria")}>⎙ {t("printSheet")}</button>
-            {illustOk && !song.demo && (
-              <button className={"stool" + (emoji ? " on" : "")} onClick={illustrate} disabled={emojiBusy}>
-                {emojiBusy ? "…" : t("illustrate")}
-              </button>
-            )}
-          </div>
-        )}
         {!has ? (
           <div className="emptysheet">{t("noLyricsHere")}<br />{t("tapEditToPaste")}</div>
         ) : study ? (
