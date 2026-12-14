@@ -462,7 +462,7 @@ const PL = {
   getKeyFree: "Załóż konto DeepL API Free ↗", keyChecking: "Sprawdzam klucz…",
   tKeyInvalid: "DeepL nie przyjął tego klucza — sprawdź, czy skopiowałeś go w całości.",
   // ---- reader & learning ----
-  modeStudy: "Nauka", modeSide: "Obok siebie", readMode: "Tryb czytania", readerTools: "Narzędzia czytnika", listen: "Słuchaj", translation: "Tłumaczenie", more: "Więcej", accountH: "Konto", linkExpired: "Ten link wygasł albo został już użyty. Poproś o nowy.", authGoogleFailed: "Logowanie przez Google nie powiodło się. Spróbuj ponownie albo użyj e-maila i hasła.", authGoogleNotFinished: "Logowanie przez Google nie zostało dokończone. Kliknij Kontynuuj z Google, aby spróbować ponownie.",
+  modeStudy: "Nauka", modeSide: "Obok siebie", readMode: "Tryb czytania", readerTools: "Narzędzia czytnika", translation: "Tłumaczenie", more: "Więcej", accountH: "Konto", help: "Pomoc", linkExpired: "Ten link wygasł albo został już użyty. Poproś o nowy.", authGoogleFailed: "Logowanie przez Google nie powiodło się. Spróbuj ponownie albo użyj e-maila i hasła.", authGoogleNotFinished: "Logowanie przez Google nie zostało dokończone. Kliknij Kontynuuj z Google, aby spróbować ponownie.",
   supporterBadge: "Wspierający", aboutH: "O aplikacji", aboutWeb: "Wersja strony: {v}", aboutWrapper: "Aplikacja z Play: {w}",
   aboutNotApp: "nie otwarto jako aplikacji z Play", aboutWrapperCode: "kod wersji {vc}", aboutWrapperOld: "1.3.0 (kod 2) lub starsza (nie podaje swojego kodu)",
   billingLine: "Płatności Play: {s}", billingChecking: "sprawdzanie…", billingUnknown: "nie sprawdzono", billingOk: "dostępne, produkt dla wspierających znaleziony",

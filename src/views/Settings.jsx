@@ -155,6 +155,7 @@ export default function Settings({ email, onSignOut, onFeedback, onHelp, usage, 
       <div className="rbar">
         <BackButton onClick={onBack} />
         <div className="ttl"><h2>{t("settings")}{supporter && <span className="supbadge">♥ {t("supporterBadge")}</span>}</h2><p>{t("settingsSub")}</p></div>
+        {onHelp && <button type="button" className="topact" onClick={onHelp}><span aria-hidden="true">?</span> {t("help")}</button>}
       </div>
       <div className="editor">
         <div className="setcard" style={{ marginBottom: 16 }}>
