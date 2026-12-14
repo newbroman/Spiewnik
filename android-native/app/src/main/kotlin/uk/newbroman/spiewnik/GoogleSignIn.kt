@@ -25,6 +25,7 @@ import org.json.JSONObject
  */
 class GoogleSignIn(private val a: Activity) {
     private val cm = CredentialManager.create(a)
+    private val mainThread = java.util.concurrent.Executor { android.os.Handler(android.os.Looper.getMainLooper()).post(it) }
 
     fun signIn(nonceHash: String, done: (Boolean, Any?) -> Unit) {
         val clientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
@@ -32,7 +33,8 @@ class GoogleSignIn(private val a: Activity) {
         val option = GetSignInWithGoogleOption.Builder(clientId).setNonce(nonceHash).build()
         val req = GetCredentialRequest.Builder().addCredentialOption(option).build()
         a.runOnUiThread {
-            cm.getCredentialAsync(a, req, CancellationSignal(), a.mainExecutor,
+            // Not a.mainExecutor: that needs Android 9, and the app runs from Android 7
+            cm.getCredentialAsync(a, req, CancellationSignal(), mainThread,
                 object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
                     override fun onResult(result: GetCredentialResponse) {
                         val c = result.credential
