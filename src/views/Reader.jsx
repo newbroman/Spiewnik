@@ -14,6 +14,21 @@ const WORD_SPLIT = /([\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*)/u;
 const lsGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
+// Deezer and Apple Music players (keyless, /api/players). Matches are kept on
+// this device for 30 days per song, so opening a song again costs no lookup.
+const PLAYERS_KEY = "spiewnik.players.v1";
+const PLAYERS_TTL = 30 * 24 * 3600 * 1000;
+const readPlayers = (id) => { try { const e = JSON.parse(lsGet(PLAYERS_KEY, "{}"))[id]; return e && Date.now() - e.t < PLAYERS_TTL ? e : null; } catch { return null; } };
+const writePlayers = (id, v) => {
+  try {
+    const all = JSON.parse(lsGet(PLAYERS_KEY, "{}"));
+    all[id] = { ...v, t: Date.now() };
+    const ids = Object.keys(all).sort((a, b) => all[b].t - all[a].t).slice(0, 400);
+    lsSet(PLAYERS_KEY, JSON.stringify(Object.fromEntries(ids.map((k) => [k, all[k]]))));
+  } catch {}
+};
+const SOURCE_LABEL = { youtube: "YouTube", spotify: "Spotify", deezer: "Deezer", apple: "Apple Music" };
+
 // ---- The ⋮ menu: every reader action in one drop-down ---------------------
 // `sections` is a list of item lists (falsy entries skipped). An item is
 // { label, onClick, checked?, hint?, keepOpen? } or { heading }.
@@ -63,6 +78,7 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
   const has = song.pl && song.pl.trim();
   const [yt, setYt] = useState(song.youtubeId ?? undefined);
   const [sp, setSp] = useState(song.spotifyId ?? undefined);
+  const [more, setMore] = useState(() => readPlayers(song.id));   // { deezer, apple } or null
   const [source, setSource] = useState(() => { try { return localStorage.getItem(PLAYER_KEY) || "youtube"; } catch { return "youtube"; } });
 
   // Start a freshly opened song at the very top — the SPA otherwise keeps the
@@ -87,12 +103,22 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
     };
     resolve("/api/youtube", song.youtubeId, setYt, "youtubeId");
     resolve("/api/spotify", song.spotifyId, setSp, "spotifyId");
+    const known = readPlayers(song.id);
+    setMore(known);
+    if (!known && !song.demo && song.title) {
+      fetch(`/api/players?title=${encodeURIComponent(song.title)}&artist=${encodeURIComponent(song.artist || "")}`, { headers: apiHeaders() })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => { if (!j || !active) return; const v = { deezer: j.deezer || null, apple: j.apple || null }; writePlayers(song.id, v); setMore(v); })
+        .catch(() => {});
+    }
     return () => { active = false; };
   }, [song.id]);
 
   const ytOk = yt && yt !== "none";
   const spOk = sp && sp !== "none";
-  const avail = [ytOk && "youtube", spOk && "spotify"].filter(Boolean);
+  const dz = more && more.deezer;
+  const am = more && more.apple;
+  const avail = [ytOk && "youtube", spOk && "spotify", dz && "deezer", am && "apple"].filter(Boolean);
   const eff = avail.includes(source) ? source : avail[0];
   const pick = (s) => { setSource(s); try { localStorage.setItem(PLAYER_KEY, s); } catch {} };
 
@@ -263,8 +289,7 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
             ],
             [
               avail.length > 0 && { heading: t("menuPlayer") },
-              avail.length > 1 && { label: "YouTube", checked: eff === "youtube", onClick: () => pick("youtube") },
-              avail.length > 1 && { label: "Spotify", checked: eff === "spotify", onClick: () => pick("spotify") },
+              ...(avail.length > 1 ? avail.map((s) => ({ label: SOURCE_LABEL[s], checked: eff === s, onClick: () => pick(s) })) : []),
               avail.length > 0 && { label: collapsed ? t("playerExpand") : t("playerCollapse"), onClick: toggleCollapsed },
               has && { label: t("autoScroll"), checked: autoScroll, onClick: () => setAutoScroll((v) => !v) },
             ],
@@ -281,6 +306,15 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
               <iframe key={yt} className="yt" title="YouTube player"
                 src={`https://www.youtube.com/embed/${yt}?rel=0`} loading="lazy" allowFullScreen
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
+            ) : eff === "deezer" ? (
+              <iframe key={dz} className="spotify" title="Deezer player"
+                src={`https://widget.deezer.com/widget/dark/track/${dz}`} width="100%" height="152" loading="lazy"
+                allow="encrypted-media; clipboard-write" />
+            ) : eff === "apple" ? (
+              <iframe key={am.id} className="spotify" title="Apple Music player"
+                src={`https://embed.music.apple.com/${am.country}/album/${am.album}?i=${am.id}`} width="100%" height="175" loading="lazy"
+                allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
+                sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" />
             ) : (
               <iframe className="spotify" title="Spotify player"
                 src={`https://open.spotify.com/embed/track/${sp}`} width="100%" height="152" loading="lazy"
