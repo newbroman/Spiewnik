@@ -1,0 +1,7 @@
+<resources>
+    <style name="Spiewnik" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#1A2130</item>
+        <item name="android:statusBarColor">#1A2130</item>
+        <item name="android:navigationBarColor">#000000</item>
+    </style>
+</resources>

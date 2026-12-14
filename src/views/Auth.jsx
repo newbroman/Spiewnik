@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { supabase } from "../supabase.js";
+import { isNativeApp } from "../lib/native.js";
+import { nativeGoogleSignIn } from "../lib/nativeAuth.js";
 import { useT } from "../lib/i18nContext.js";
 
 // Map Supabase auth errors (English, server-side) to UI keys. Unknown ones get
@@ -66,6 +68,14 @@ export default function Auth({ initialMode = "signin", notice = "", onDemo }) {
   const google = async () => {
     if (busy) return;
     setErr(""); setBusy(true);
+    // In the Android app Google refuses its sign-in page inside the app's WebView, so
+    // the app signs in natively (Credential Manager) or, failing that, in a browser tab.
+    if (isNativeApp()) {
+      const r = await nativeGoogleSignIn();
+      if (r === "done" || r === "outside") return;      // signed in, or finishing in the browser tab
+      if (r === "cancelled") { setBusy(false); return; }
+      setErr(t("authGoogleFailed")); setBusy(false); return;
+    }
     try {
       const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
       if (error) throw error;
