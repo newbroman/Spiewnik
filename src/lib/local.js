@@ -1,3 +1,4 @@
+import { isNativeApp, nativeInfo } from "./native.js";
 // ---- Small localStorage helpers: recently opened songs, editor drafts -------
 
 const RECENT_KEY = "spiewnik.recent.v1";   // { [userId]: [songId, …] } most recent first
@@ -43,12 +44,15 @@ export function setLyricSource(id, src) {
   } catch {}
 })();
 export function wrapperVersionCode() {
+  const n = nativeInfo(); if (n && n.versionCode) return String(n.versionCode);
   try { return sessionStorage.getItem("spiewnik.twa_vc"); } catch { return null; }
 }
 
 // Running as the Play Store app (Trusted Web Activity)? Android passes an
 // android-app:// referrer on launch only, so remember it for the session.
 export function isTWA() {
+  // The Kotlin app (android-native/) counts as the Play app too.
+  if (isNativeApp()) { try { localStorage.setItem(APP_SEEN, "1"); } catch {} return true; }
   try {
     if (document.referrer.startsWith("android-app://")) {
       sessionStorage.setItem("spiewnik.twa", "1");
@@ -67,6 +71,7 @@ export function launchPackage() {
   try { isTWA(); return sessionStorage.getItem("spiewnik.pkg"); } catch { return null; }
 }
 export function playPackage() {
+  const n = nativeInfo(); if (n && n.pkg) return n.pkg;
   try { isTWA(); return sessionStorage.getItem("spiewnik.pkg") || "uk.newbroman.spiewnik"; }
   catch { return "uk.newbroman.spiewnik"; }
 }

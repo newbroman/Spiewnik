@@ -183,4 +183,29 @@ await test("client: the reasons billing is unavailable (not the app, other packa
   assert.equal(st.owned, true, "a known supporter still shows as one");
   globalThis.getDigitalGoodsService = g;
 });
+await test("client in the Kotlin app: Play Billing Library route, version from the user agent", async () => {
+  reset();
+  const calls = [];
+  const appObj = {
+    postMessage(json) {
+      const { id, m, a } = JSON.parse(json); calls.push(m);
+      const v = m === "billingDetails" ? dg.details.filter((d) => a[0].includes(d.itemId))
+        : m === "billingPurchases" ? [] : m === "billingBuy" ? { purchaseToken: TOKEN } : null;
+      setTimeout(() => appObj.onmessage({ data: JSON.stringify({ id, ok: true, v }) }), 0);
+    },
+  };
+  globalThis.SpiewnikApp = appObj;
+  Object.defineProperty(globalThis, "navigator", { value: { language: "en-GB", userAgent: "Mozilla/5.0 wv SpiewnikApp/3 (uk.newbroman.spiewnik; 2.0.0)" }, configurable: true });
+  globalThis.document = { referrer: "" }; store.clear();
+  const g = globalThis.getDigitalGoodsService; delete globalThis.getDigitalGoodsService;
+  const b = await import("../src/lib/billing.js?app");
+  const local = await import("../src/lib/local.js");
+  const s = await b.loadSupporter();
+  assert.equal(s.available, true); assert.equal(s.item.price.value, "1.99"); assert.deepEqual(s.check, { reason: "ok" });
+  assert.equal(local.isTWA(), true); assert.equal(local.wrapperVersionCode(), "3");
+  assert.equal(await b.buySupporter(), "done");
+  assert.deepEqual(calls, ["billingDetails", "billingPurchases", "billingBuy"]);
+  assert.ok(state.calls.some((c) => c.url.endsWith(":acknowledge")), "the server acknowledges the app's token");
+  delete globalThis.SpiewnikApp; globalThis.getDigitalGoodsService = g;
+});
 console.log(`\n${passed} passed`);

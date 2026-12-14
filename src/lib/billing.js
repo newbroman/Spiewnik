@@ -1,5 +1,16 @@
 import { apiHeaders } from "../supabase.js";
 import { isTWA, playPackage, launchPackage } from "./local.js";
+import { isNativeApp, nativeCall } from "./native.js";
+
+// Inside the Kotlin app the Play Billing Library stands in for the Digital
+// Goods API: the same three calls, answered by the app (android-native/
+// Billing.kt). The purchase token it returns is the one /api/supporter checks.
+const nativeService = {
+  native: true,
+  getDetails: (ids) => nativeCall("billingDetails", ids),
+  listPurchases: () => nativeCall("billingPurchases"),
+  buy: (sku) => nativeCall("billingBuy", sku),
+};
 
 // ---- Google Play Billing inside the Play app (task 22, stage D) -------------
 // The one-off "supporter" product (Martin, 13 Dec 2026: £1.99, once per person,
@@ -24,6 +35,11 @@ export function billingCheck() { return svcStatus; }
 export function billingService() {
   if (svcPromise) return svcPromise;
   svcPromise = (async () => {
+    if (isNativeApp()) {
+      if (playPackage() !== PKG) { svcStatus = { reason: "wrong_package", pkg: playPackage() }; return null; }
+      svcStatus = { reason: "ok" };
+      return nativeService;
+    }
     if (!isTWA()) { svcStatus = { reason: "not_twa" }; return null; }
     if (playPackage() !== PKG) { svcStatus = { reason: "wrong_package", pkg: launchPackage() || playPackage() }; return null; }
     if (!("getDigitalGoodsService" in window)) { svcStatus = { reason: "no_dgapi" }; return null; }
@@ -101,6 +117,16 @@ export async function loadSupporter() {
 export async function buySupporter() {
   const svc = await billingService();
   if (!svc) return "error";
+  if (svc.native) {
+    let r;
+    try { r = await svc.buy(SUPPORTER); }
+    catch (e) { return e && e.name === "AbortError" ? "cancelled" : "error"; }
+    if (r && r.pending) return "pending";
+    if (!r || !r.purchaseToken) { markSupporter(); return "done"; }   // already owned: Play said so
+    const res = await confirmPurchase(r.purchaseToken);
+    if (res.ok) { markSupporter(); return "done"; }
+    return "pending";                               // loadSupporter() sends it again later
+  }
   let response;
   try {
     const request = new PaymentRequest(

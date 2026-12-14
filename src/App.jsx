@@ -135,6 +135,17 @@ export default function App() {
   useEffect(() => {
     let u;
     try { u = new URL(window.location.href); } catch { return; }
+    // Email links that land on this site (task 23): the Supabase email templates
+    // link to /auth/confirm?token_hash=…&type=…, so on Android they open the app
+    // (an App Link) and the sign-up or password reset finishes there.
+    const th = u.pathname === "/auth/confirm" && u.searchParams.get("token_hash");
+    const ty = u.searchParams.get("type");
+    if (th && /^(signup|recovery|email|email_change|invite|magiclink)$/.test(ty || "")) {
+      supabase.auth.verifyOtp({ token_hash: th, type: ty }).then(({ error }) => {
+        if (error) flash(t("linkExpired"));
+        else if (ty === "recovery") setRecovery(true);
+      });
+    }
     if (u.pathname === "/share") {
       const title = u.searchParams.get("title") || "", text = u.searchParams.get("text") || "", url = u.searchParams.get("url") || "";
       const link = findMediaLink(url, text, title);

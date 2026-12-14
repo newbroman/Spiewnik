@@ -1,3 +1,4 @@
+// RETIRED 14 Dec 2026: Martin chose the Kotlin app (android-native/, task 23 option 2). Kept for reference; it no longer makes Play builds.
 // Generates the Android (Bubblewrap TWA) project for uk.newbroman.spiewnik from the live
 // web manifest. Usage: npm i @bubblewrap/core@1 && VC=3 VN=1.3.1 node gen.mjs
 // Output: ./project (Gradle). See hq/TAKEOVER.md, "How to make a release".
