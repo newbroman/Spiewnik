@@ -531,9 +531,9 @@
 .rtool[aria-expanded="true"]{ border-color:var(--rose); color:#f3ede1; }
 .rtools .rmenuwrap{ flex:1 1 auto; min-width:max-content; display:flex; }
 .rtools .rmenuwrap .rtool{ width:100%; }
-/* Landscape on a phone: the header scrolls away with the lyrics, and the buttons go icon-beside-word */
+/* Landscape on a phone: page headers scroll away with the page, and the reader buttons go icon-beside-word */
 @media (orientation:landscape) and (max-height:520px){
-  .rhead2{ position:static; }
+  .rhead2, .rbar{ position:static; }   /* every page header: with the keyboard open in landscape only ~190px are left */
   .rhead2 .rbar{ padding:8px 16px; }
   .rtools{ padding-bottom:8px; }
   .rtool{ min-height:44px; flex-direction:row; gap:6px; }
