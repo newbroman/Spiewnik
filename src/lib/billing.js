@@ -1,5 +1,5 @@
 import { apiHeaders } from "../supabase.js";
-import { isTWA, playPackage } from "./local.js";
+import { isTWA, playPackage, launchPackage } from "./local.js";
 
 // ---- Google Play Billing inside the Play app (task 22, stage D) -------------
 // The one-off "supporter" product (Martin, 13 Dec 2026: £1.99, once per person,
@@ -15,18 +15,36 @@ export const SUPPORTER = "supporter";
 const PKG = "uk.newbroman.spiewnik";
 
 let svcPromise = null;
+// Why billing is or isn't available, for the status line in Settings:
+//   { reason: "ok" | "not_twa" | "wrong_package" | "no_dgapi" | "service_failed", pkg?, detail? }
+let svcStatus = null;
+export function billingCheck() { return svcStatus; }
+
 // The Digital Goods service, or null outside the Play app / on an old wrapper.
 export function billingService() {
   if (svcPromise) return svcPromise;
   svcPromise = (async () => {
+    if (!isTWA()) { svcStatus = { reason: "not_twa" }; return null; }
+    if (playPackage() !== PKG) { svcStatus = { reason: "wrong_package", pkg: launchPackage() || playPackage() }; return null; }
+    if (!("getDigitalGoodsService" in window)) { svcStatus = { reason: "no_dgapi" }; return null; }
     try {
-      if (!isTWA() || playPackage() !== PKG) return null;
-      if (!("getDigitalGoodsService" in window)) return null;
-      return (await window.getDigitalGoodsService(PLAY_BILLING)) || null;
-    } catch { return null; }
+      const svc = await window.getDigitalGoodsService(PLAY_BILLING);
+      if (!svc) { svcStatus = { reason: "service_failed", detail: "no service returned" }; return null; }
+      svcStatus = { reason: "ok" };
+      return svc;
+    } catch (e) {
+      svcStatus = { reason: "service_failed", detail: (e && (e.name + (e.message ? ": " + e.message : ""))) || "error" };
+      return null;
+    }
   })();
   return svcPromise;
 }
+
+// Remembered on this device once Play lists the purchase, so the supporter
+// badge also shows when billing can't be reached (e.g. offline).
+const SUPPORTER_SEEN = "spiewnik.supporter";
+export function isKnownSupporter() { try { return localStorage.getItem(SUPPORTER_SEEN) === "1"; } catch { return false; } }
+function markSupporter() { try { localStorage.setItem(SUPPORTER_SEEN, "1"); } catch {} }
 
 // Format Play's price in the user's own locale, e.g. "£1.99".
 export function formatPrice(price) {
@@ -49,7 +67,9 @@ export async function confirmPurchase(purchaseToken, productId = SUPPORTER) {
   } catch (e) { return { ok: false, error: e.message || "network", status: 0 }; }
 }
 
-// What the supporter screen needs: { available, item, owned }.
+// What the supporter screen needs: { available, item, owned, check }.
+//   check     — billingCheck() plus "no_product" / "details_failed" when the
+//               service works but Play doesn't return the product
 //   available — false outside the Play app (show nothing)
 //   item      — Play's details { itemId, title, description, price } or null
 //   owned     — the user already supports (Play lists the purchase)
@@ -58,16 +78,23 @@ export async function confirmPurchase(purchaseToken, productId = SUPPORTER) {
 // doesn't refund it after 3 days.
 export async function loadSupporter() {
   const svc = await billingService();
-  if (!svc) return { available: false, item: null, owned: false };
-  let item = null, owned = false;
-  try { [item] = await svc.getDetails([SUPPORTER]); } catch { item = null; }
+  if (!svc) return { available: false, item: null, owned: isKnownSupporter(), check: billingCheck() };
+  let item = null, owned = false, check = { reason: "ok" };
+  try {
+    [item] = await svc.getDetails([SUPPORTER]);
+    if (!item) check = { reason: "no_product" };
+  } catch (e) {
+    item = null;
+    check = { reason: "details_failed", detail: (e && (e.name + (e.message ? ": " + e.message : ""))) || "error" };
+  }
   try {
     const purchases = await svc.listPurchases();
     const mine = (purchases || []).filter((p) => p.itemId === SUPPORTER);
     owned = mine.length > 0;
+    if (owned) markSupporter();
     mine.forEach((p) => { confirmPurchase(p.purchaseToken).catch(() => {}); });
   } catch { /* leave owned false */ }
-  return { available: !!item || owned, item: item || null, owned };
+  return { available: !!item || owned, item: item || null, owned, check };
 }
 
 // Run Play's purchase sheet. Resolves to "done" | "cancelled" | "pending" | "error".
@@ -88,7 +115,7 @@ export async function buySupporter() {
   const token = response && response.details && response.details.purchaseToken;
   const res = token ? await confirmPurchase(token) : { ok: false, status: 0 };
   try { await response.complete(res.ok ? "success" : "fail"); } catch { /* sheet already gone */ }
-  if (res.ok) return "done";
+  if (res.ok) { markSupporter(); return "done"; }
   // Bought but not confirmed yet (pending payment, or our server unreachable):
   // loadSupporter() retries the next time the app opens.
   return res.status === 409 || token ? "pending" : "error";

@@ -1,13 +1,23 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import { execSync } from "node:child_process";
 
 // During local dev, proxy /api to your deployed Vercel functions so the app
 // can reach its backend without running one locally. Set VITE_PROXY_TARGET to
 // your deployed URL, e.g. https://spiewnik-newbroman.vercel.app
+// The website's version, shown in Settings: the commit (Cloudflare Pages sets
+// CF_PAGES_COMMIT_SHA; locally we ask git) and the build date.
+function buildId() {
+  let sha = process.env.CF_PAGES_COMMIT_SHA || "";
+  if (!sha) { try { sha = execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { sha = "dev"; } }
+  return `${sha.slice(0, 7)} · ${new Date().toISOString().slice(0, 10)}`;
+}
+
 export default defineConfig(() => {
   const target = process.env.VITE_PROXY_TARGET;
   return {
+    define: { __WEB_VERSION__: JSON.stringify(buildId()) },
     plugins: [
       react(),
       VitePWA({

@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { loadSupporter, buySupporter, formatPrice } from "../lib/billing.js";
+import { loadSupporter, buySupporter, formatPrice, isKnownSupporter } from "../lib/billing.js";
+import { isTWA, wrapperVersionCode } from "../lib/local.js";
+
+/* global __WEB_VERSION__ */
+const WEB_VERSION = typeof __WEB_VERSION__ === "string" ? __WEB_VERSION__ : "dev";
 import { LANGS } from "../lib/util.js";
 import { CHARS_PER_SONG, trialLeft } from "../lib/translate.js";
 import { useT } from "../lib/i18nContext.js";
@@ -56,11 +60,9 @@ function OwnKeyCard({ title, has, status, what, steps, warn, links, signup, sign
 
 // The one-off supporter purchase (stage D). Shows only inside the Play app with
 // Play Billing; name, price and description come from Play at run time.
-function SupporterCard() {
+function SupporterCard({ st, setSt }) {
   const t = useT();
-  const [st, setSt] = useState(null);          // null = loading; { available, item, owned }
   const [phase, setPhase] = useState("");      // "" | "busy" | "pending" | "error"
-  useEffect(() => { let on = true; loadSupporter().then((x) => { if (on) setSt(x); }); return () => { on = false; }; }, []);
   if (!st || !st.available) return null;
   const price = st.item ? formatPrice(st.item.price) : "";
   // Play appends the app's name to product titles: "Supporter (Śpiewnik – Learn by Song)".
@@ -97,8 +99,32 @@ function SupporterCard() {
 // ---- Settings (translation language, allowance, your own DeepL and OpenAI keys)
 // `usage` is { hasKey, trial:{used,limit}, ai:{used,limit} } from the server
 // (null if not known yet). `onSave(key)` goes through /api/translate op:"setkey".
+// Version and Play billing status: lets Martin see on a phone why the
+// supporter card is (or isn't) offered.
+function AboutCard({ sup }) {
+  const t = useT();
+  const vc = wrapperVersionCode();
+  const wrapper = !isTWA() ? t("aboutNotApp") : vc ? t("aboutWrapperCode", { vc }) : t("aboutWrapperOld");
+  const c = sup && sup.check;
+  const billing = !sup ? t("billingChecking")
+    : !c ? t("billingUnknown")
+    : c.reason === "ok" ? t("billingOk")
+    : t("billing_" + c.reason, { pkg: c.pkg || "?" }) + (c.detail ? ` (${c.detail})` : "");
+  return (
+    <div className="setcard" style={{ marginTop: 16 }}>
+      <h3>{t("aboutH")}</h3>
+      <p className="setstate">{t("aboutWeb", { v: WEB_VERSION })}</p>
+      <p className="setstate">{t("aboutWrapper", { w: wrapper })}</p>
+      <p className={"setstate" + (c && c.reason === "ok" ? " ok" : "")}>{t("billingLine", { s: billing })}</p>
+    </div>
+  );
+}
+
 export default function Settings({ usage, hasOwnKey, ownKeys, onSaveOwn, targetLang, onSave, onSaveTarget, onBack, missingAlbums, onBackfill, missingTitles, onBackfillTitles }) {
   const t = useT();
+  const [sup, setSup] = useState(null);        // null = loading; { available, item, owned, check }
+  useEffect(() => { let on = true; loadSupporter().then((x) => { if (on) setSup(x); }); return () => { on = false; }; }, []);
+  const supporter = (sup && sup.owned) || isKnownSupporter();
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [showKey, setShowKey] = useState(false);
@@ -127,7 +153,7 @@ export default function Settings({ usage, hasOwnKey, ownKeys, onSaveOwn, targetL
     <>
       <div className="rbar">
         <button className="icbtn" onClick={onBack} aria-label={t("back")}>←</button>
-        <div className="ttl"><h2>{t("settings")}</h2><p>{t("settingsSub")}</p></div>
+        <div className="ttl"><h2>{t("settings")}{supporter && <span className="supbadge">♥ {t("supporterBadge")}</span>}</h2><p>{t("settingsSub")}</p></div>
       </div>
       <div className="editor">
         <div className="setcard" style={{ marginBottom: 16 }}>
@@ -196,7 +222,8 @@ export default function Settings({ usage, hasOwnKey, ownKeys, onSaveOwn, targetL
           fields={[t("spotifyIdPaste"), t("spotifySecretPaste")]} hint={t("openaiHint")}
           onSave={([id, secret]) => onSaveOwn("spotify", { id, secret })} />
 
-        <SupporterCard />
+        <SupporterCard st={sup} setSt={setSup} />
+        <AboutCard sup={sup} />
 
         {(missingAlbums > 0 || bfMsg) && (
           <div className="setcard" style={{ marginTop: 16 }}>
