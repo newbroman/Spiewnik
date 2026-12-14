@@ -20,6 +20,9 @@ android {
         // Release is left unsigned: Martin signs the bundle with the upload key.
         getByName("release") { isMinifyEnabled = false; signingConfig = null }
     }
+    testOptions { unitTests.isIncludeAndroidResources = true
+        // Robolectric fetches Android itself; Maven Central rate-limits this network, so use the same mirror as the build
+        unitTests.all { it.forkEvery = 1; it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 }
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
@@ -29,5 +32,8 @@ dependencies {
     implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("androidx.browser:browser:1.8.0")                     // Custom Tabs for other sites and the sign-in fallback
-    implementation("androidx.webkit:webkit:1.12.1")                      // the page bridge, for the site's own origin only
+    implementation("androidx.core:core:1.15.0")                          // window insets (SafeArea.kt), edge to edge on every version
+    implementation("androidx.webkit:webkit:1.12.1")
+    testImplementation("junit:junit:4.13.2")                             // SafeAreaTest: insets on Android 7 to 16 (Robolectric)
+    testImplementation("org.robolectric:robolectric:4.16")                      // the page bridge, for the site's own origin only
 }

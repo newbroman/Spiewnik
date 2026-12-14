@@ -21,6 +21,10 @@ import android.widget.FrameLayout
 import android.window.OnBackInvokedDispatcher
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
@@ -43,10 +47,14 @@ class MainActivity : Activity() {
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
-        root = FrameLayout(this)
+        root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#1A2130")) }   // shows behind the status and navigation bars
         web = WebView(this).apply { setBackgroundColor(Color.parseColor("#1A2130")) }
         root.addView(web, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
+        // Edge to edge on every Android version (15+ forces it), then keep the page clear of the bars, cutout and keyboard (SafeArea.kt)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, root).apply { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false }
+        ViewCompat.setOnApplyWindowInsetsListener(root, SafeArea)
 
         with(web.settings) {
             javaScriptEnabled = true
@@ -145,8 +153,9 @@ class MainActivity : Activity() {
     }
     @Suppress("DEPRECATION")
     private fun bars(show: Boolean) {
-        val f = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        window.decorView.systemUiVisibility = if (show) 0 else f
+        val c = WindowInsetsControllerCompat(window, root)
+        if (show) c.show(WindowInsetsCompat.Type.systemBars())
+        else { c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; c.hide(WindowInsetsCompat.Type.systemBars()) }
     }
 
     // ---- back: leave full screen, else the page's own history (the site keeps one entry per screen), else close
