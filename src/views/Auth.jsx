@@ -168,11 +168,13 @@ export function SetNewPassword({ onDone }) {
         <p>{t("newPwBody")}</p>
         <div className="pwwrap">
           <input type={showPw ? "text" : "password"} value={pw} placeholder={t("newPwPh")} autoComplete="new-password" autoFocus
-            onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && save()} />
+            onChange={(e) => setPw(e.target.value)} />
           <button type="button" className="pweye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? t("hide") : t("show")}>{showPw ? t("hide") : t("show")}</button>
         </div>
         {err && <div className="lockerr" role="alert">{err}</div>}
-        <button onClick={save} disabled={busy}>{busy ? "…" : t("newPwSave")}</button>
+        {/* Saved only by this button (Martin, 14 Dec 2026): no <form> and no Enter-to-save, so a password manager
+            that fills the field (and some, like Chrome's on Android, then press Enter) never saves it by itself. */}
+        <button type="button" onClick={save} disabled={busy}>{busy ? "…" : t("newPwSave")}</button>
       </div>
     </div>
   );
