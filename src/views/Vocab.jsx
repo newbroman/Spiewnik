@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { deleteVocab, loadVocab } from "../lib/learning.js";
+import BackButton from "./BackButton.jsx";
 import { useT } from "../lib/i18nContext.js";
 
 // ---- Saved words, grouped by language ----------------------------------------
@@ -22,7 +23,7 @@ export default function Vocab({ songs, onBack, onOpenSong }) {
   return (
     <>
       <div className="rbar">
-        <button className="icbtn" onClick={onBack} aria-label={t("ariaBack")}>←</button>
+        <BackButton onClick={onBack} />
         <div className="ttl"><h2>{t("vocab")}</h2><p>{rows ? t("vocabCount", { n: rows.length }) : "…"}</p></div>
       </div>
       <div className="body vocabview">

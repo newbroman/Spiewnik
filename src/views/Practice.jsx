@@ -3,6 +3,7 @@ import { SPLIT_RE, aiCapHit, langOf } from "../lib/util.js";
 import { apiHeaders } from "../supabase.js";
 import { blobToBase64, grade } from "../lib/practice.js";
 import { useT } from "../lib/i18nContext.js";
+import BackButton from "./BackButton.jsx";
 import Cloze from "./Cloze.jsx";
 
 const PRAC_TAB_KEY = "spiewnik.practab.v1"; // speak | cloze
@@ -70,7 +71,7 @@ export default function Practice({ song, onBack }) {
   if (!line) return (
     <>
       <div className="rbar">
-        <button className="icbtn" onClick={onBack} aria-label={tr("ariaBack")}>←</button>
+        <BackButton onClick={onBack} />
         <div className="ttl"><h2>{tr("practice")}</h2><p>{song.title}</p></div>
       </div>
       <div className="prac"><p className="pracnote">{tr("noPracticeYet")}</p></div>
@@ -226,7 +227,7 @@ export default function Practice({ song, onBack }) {
   if (tab === "cloze") return (
     <>
       <div className="rbar">
-        <button className="icbtn" onClick={onBack} aria-label={tr("ariaBack")}>←</button>
+        <BackButton onClick={onBack} />
         <div className="ttl"><h2>{tr("practice")}</h2><p>{song.title}</p></div>
       </div>
       {tabs}
@@ -237,7 +238,7 @@ export default function Practice({ song, onBack }) {
   return (
     <>
       <div className="rbar">
-        <button className="icbtn" onClick={onBack} aria-label={tr("ariaBack")}>←</button>
+        <BackButton onClick={onBack} />
         <div className="ttl"><h2>{tr("practice")}</h2><p>{song.title} · {idx + 1}/{lines.length}</p></div>
       </div>
       {tabs}

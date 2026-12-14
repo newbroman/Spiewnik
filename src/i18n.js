@@ -242,7 +242,7 @@ const EN = {
   getKeyFree: "Sign up for DeepL API Free ↗", keyChecking: "Checking key…",
   tKeyInvalid: "DeepL didn’t accept that key — check you copied all of it.",
   // ---- reader & learning ----
-  modeStudy: "Study", modeSide: "Side by side", readMode: "Reading mode", readerTools: "Reader tools", linkExpired: "That link has expired or was already used. Ask for a new one.", authGoogleFailed: "Google sign-in didn’t work. Try again, or use your email and password.", authGoogleNotFinished: "Google sign-in wasn’t finished. Tap Continue with Google to try again.",
+  modeStudy: "Study", modeSide: "Side by side", readMode: "Reading mode", readerTools: "Reader tools", listen: "Listen", translation: "Translation", more: "More", accountH: "Account", linkExpired: "That link has expired or was already used. Ask for a new one.", authGoogleFailed: "Google sign-in didn’t work. Try again, or use your email and password.", authGoogleNotFinished: "Google sign-in wasn’t finished. Tap Continue with Google to try again.",
   supporterBadge: "Supporter", aboutH: "About this app", aboutWeb: "Website version: {v}", aboutWrapper: "Play app: {w}",
   aboutNotApp: "not opened as the Play app", aboutWrapperCode: "version code {vc}", aboutWrapperOld: "1.3.0 (code 2) or older (it doesn't report its code)",
   billingLine: "Play billing: {s}", billingChecking: "checking…", billingUnknown: "not checked", billingOk: "available, supporter product found",
@@ -462,7 +462,7 @@ const PL = {
   getKeyFree: "Załóż konto DeepL API Free ↗", keyChecking: "Sprawdzam klucz…",
   tKeyInvalid: "DeepL nie przyjął tego klucza — sprawdź, czy skopiowałeś go w całości.",
   // ---- reader & learning ----
-  modeStudy: "Nauka", modeSide: "Obok siebie", readMode: "Tryb czytania", readerTools: "Narzędzia czytnika", linkExpired: "Ten link wygasł albo został już użyty. Poproś o nowy.", authGoogleFailed: "Logowanie przez Google nie powiodło się. Spróbuj ponownie albo użyj e-maila i hasła.", authGoogleNotFinished: "Logowanie przez Google nie zostało dokończone. Kliknij Kontynuuj z Google, aby spróbować ponownie.",
+  modeStudy: "Nauka", modeSide: "Obok siebie", readMode: "Tryb czytania", readerTools: "Narzędzia czytnika", listen: "Słuchaj", translation: "Tłumaczenie", more: "Więcej", accountH: "Konto", linkExpired: "Ten link wygasł albo został już użyty. Poproś o nowy.", authGoogleFailed: "Logowanie przez Google nie powiodło się. Spróbuj ponownie albo użyj e-maila i hasła.", authGoogleNotFinished: "Logowanie przez Google nie zostało dokończone. Kliknij Kontynuuj z Google, aby spróbować ponownie.",
   supporterBadge: "Wspierający", aboutH: "O aplikacji", aboutWeb: "Wersja strony: {v}", aboutWrapper: "Aplikacja z Play: {w}",
   aboutNotApp: "nie otwarto jako aplikacji z Play", aboutWrapperCode: "kod wersji {vc}", aboutWrapperOld: "1.3.0 (kod 2) lub starsza (nie podaje swojego kodu)",
   billingLine: "Płatności Play: {s}", billingChecking: "sprawdzanie…", billingUnknown: "nie sprawdzono", billingOk: "dostępne, produkt dla wspierających znaleziony",

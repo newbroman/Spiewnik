@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { apiHeaders } from "../supabase.js";
+import BackButton from "./BackButton.jsx";
 import { useT } from "../lib/i18nContext.js";
 
 // Browse an artist's catalogue on Deezer (no key): albums & singles -> an album's
@@ -50,7 +51,7 @@ export default function Discover({ artist, language, onBack, onCreate, flash }) 
   return (
     <>
       <div className="rbar">
-        <button className="icbtn" onClick={back} aria-label="Back">←</button>
+        <BackButton onClick={back} />
         <div className="ttl"><h2>{sel ? sel.name : artist}</h2><p>{sel ? t("discAlbumSub") : t("discArtistSub")}</p></div>
       </div>
       <div className="editor">

@@ -6,6 +6,7 @@ import { isTWA, wrapperVersionCode } from "../lib/local.js";
 const WEB_VERSION = typeof __WEB_VERSION__ === "string" ? __WEB_VERSION__ : "dev";
 import { LANGS } from "../lib/util.js";
 import { CHARS_PER_SONG, trialLeft } from "../lib/translate.js";
+import BackButton from "./BackButton.jsx";
 import { useT } from "../lib/i18nContext.js";
 
 const DEEPL_SIGNUP = "https://www.deepl.com/pro-api";
@@ -120,7 +121,7 @@ function AboutCard({ sup }) {
   );
 }
 
-export default function Settings({ usage, hasOwnKey, ownKeys, onSaveOwn, targetLang, onSave, onSaveTarget, onBack, missingAlbums, onBackfill, missingTitles, onBackfillTitles }) {
+export default function Settings({ email, onSignOut, onFeedback, onHelp, usage, hasOwnKey, ownKeys, onSaveOwn, targetLang, onSave, onSaveTarget, onBack, missingAlbums, onBackfill, missingTitles, onBackfillTitles }) {
   const t = useT();
   const [sup, setSup] = useState(null);        // null = loading; { available, item, owned, check }
   useEffect(() => { let on = true; loadSupporter().then((x) => { if (on) setSup(x); }); return () => { on = false; }; }, []);
@@ -152,7 +153,7 @@ export default function Settings({ usage, hasOwnKey, ownKeys, onSaveOwn, targetL
   return (
     <>
       <div className="rbar">
-        <button className="icbtn" onClick={onBack} aria-label={t("back")}>←</button>
+        <BackButton onClick={onBack} />
         <div className="ttl"><h2>{t("settings")}{supporter && <span className="supbadge">♥ {t("supporterBadge")}</span>}</h2><p>{t("settingsSub")}</p></div>
       </div>
       <div className="editor">
@@ -224,6 +225,19 @@ export default function Settings({ usage, hasOwnKey, ownKeys, onSaveOwn, targetL
 
         <SupporterCard st={sup} setSt={setSup} />
         <AboutCard sup={sup} />
+
+        {/* Account: moved here from the library's old ⋮ menu (Martin, 14 Dec 2026) */}
+        {onSignOut && (
+          <div className="setcard" style={{ marginTop: 16 }}>
+            <h3>{t("accountH")}</h3>
+            {email && <p className="setstate">{t("signedInAs", { email })}</p>}
+            <div className="setbtns acctbtns">
+              {onFeedback && <button type="button" className="cancel" onClick={onFeedback}><span aria-hidden="true">✉</span> {t("feedback")}</button>}
+              {onHelp && <button type="button" className="cancel" onClick={onHelp}><span aria-hidden="true">?</span> {t("help")}</button>}
+              <button type="button" className="cancel" onClick={onSignOut}><span aria-hidden="true">⎋</span> {t("signOut")}</button>
+            </div>
+          </div>
+        )}
 
         {(missingAlbums > 0 || bfMsg) && (
           <div className="setcard" style={{ marginTop: 16 }}>
