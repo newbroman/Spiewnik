@@ -10,8 +10,8 @@ android {
         applicationId = "uk.newbroman.spiewnik"
         minSdk = 24; targetSdk = 36   // Android 7, as the wrapper (Martin, 14 Dec: keep 1.3.0's devices). Play Billing needs 23
         // Raise both for every Play upload. The wrapper was 1.3.0 = code 2.
-        versionCode = (project.findProperty("vc")?.toString() ?: "4").toInt()
-        versionName = project.findProperty("vn")?.toString() ?: "2.0.1"
+        versionCode = (project.findProperty("vc")?.toString() ?: "5").toInt()
+        versionName = project.findProperty("vn")?.toString() ?: "2.0.2"
         buildConfigField("String", "SITE", "\"spiewnik-72w.pages.dev\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${project.findProperty("spiewnikGoogleWebClientId") ?: ""}\"")
     }

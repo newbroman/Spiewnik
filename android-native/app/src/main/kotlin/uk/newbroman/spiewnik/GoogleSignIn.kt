@@ -21,7 +21,8 @@ import org.json.JSONObject
  * audience is that client, so Supabase accepts it once that client ID (and this app's Android client) are listed there.
  *
  * The page sends the SHA-256 of a nonce it keeps; Google puts it in the token and Supabase checks it against the raw nonce.
- * Errors the page understands: "cancelled" (stop quietly), "no_credential" / "unavailable" (the page falls back to a browser tab).
+ * Errors: "cancelled" (the page stops quietly), "no_credential" (no Google account: the page uses a browser tab), anything else
+ * as "code|detail", which the page shows (Martin, 14 Dec 2026: show an error, don't do nothing).
  */
 class GoogleSignIn(private val a: Activity) {
     private val cm = CredentialManager.create(a)
@@ -40,14 +41,15 @@ class GoogleSignIn(private val a: Activity) {
                         val c = result.credential
                         if (c is CustomCredential && c.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                             try { done(true, JSONObject().put("idToken", GoogleIdTokenCredential.createFrom(c.data).idToken)) }
-                            catch (e: Exception) { done(false, "bad_credential") }
-                        } else done(false, "bad_credential")
+                            catch (e: Exception) { done(false, "bad_credential|${e.javaClass.simpleName}") }
+                        } else done(false, "bad_credential|${c.type}")
                     }
                     override fun onError(e: GetCredentialException) {
+                        // "code|detail": the page shows the detail (e.g. a sign-in client missing for this signing key)
                         done(false, when (e) {
                             is GetCredentialCancellationException -> "cancelled"
                             is NoCredentialException -> "no_credential"
-                            else -> "unavailable"
+                            else -> "unavailable|${e.type}: ${e.message ?: ""}".trimEnd(' ', ':')
                         })
                     }
                 })

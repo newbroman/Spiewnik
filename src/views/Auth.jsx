@@ -21,13 +21,22 @@ export function authErrorKey(ex) {
 // ---- Sign in / sign up / reset ----------------------------------------------
 // `notice` (optional) is shown above the form, e.g. "Sign in to add the shared
 // songs". `onDemo` opens the read-only sample song.
+// An error Google or Supabase sent back in the address (…#error_description=…),
+// read at load, before App.jsx tidies the address.
+const RETURNED_ERROR = (() => {
+  try {
+    const p = new URLSearchParams((window.location.hash || "").replace(/^#/, "") || window.location.search);
+    return p.get("error_description") || "";
+  } catch { return ""; }
+})();
+
 export default function Auth({ initialMode = "signin", notice = "", onDemo }) {
   const t = useT();
   const [mode, setMode] = useState(initialMode); // signin | signup | reset
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState(() => (RETURNED_ERROR ? t("authGoogleFailed") + ` (${RETURNED_ERROR})` : ""));
   const [note, setNote] = useState("");
   const [showPw, setShowPw] = useState(false);
 
@@ -71,10 +80,28 @@ export default function Auth({ initialMode = "signin", notice = "", onDemo }) {
     // In the Android app Google refuses its sign-in page inside the app's WebView, so
     // the app signs in natively (Credential Manager) or, failing that, in a browser tab.
     if (isNativeApp()) {
-      const r = await nativeGoogleSignIn();
-      if (r === "done" || r === "outside") return;      // signed in, or finishing in the browser tab
+      const { r, detail } = await nativeGoogleSignIn();
+      if (r === "done") return;                          // signed in: the app moves on by itself
       if (r === "cancelled") { setBusy(false); return; }
-      setErr(t("authGoogleFailed")); setBusy(false); return;
+      if (r === "outside") {
+        // Finishing in a browser tab. If the person comes back without being signed
+        // in (closed the tab, or Google refused), say so instead of waiting for ever.
+        // "spiewnik-resume" comes from the app (2.0.2+) when it is back in front.
+        let left = false;
+        const away = () => { if (document.visibilityState === "hidden") left = true; };
+        const back = (e) => {
+          if (e.type === "visibilitychange" && (!left || document.visibilityState !== "visible")) return;
+          document.removeEventListener("visibilitychange", away);
+          document.removeEventListener("visibilitychange", back);
+          document.removeEventListener("spiewnik-resume", back);
+          setTimeout(() => { setBusy(false); setErr(t("authGoogleNotFinished")); }, 2500);
+        };
+        document.addEventListener("visibilitychange", away);
+        document.addEventListener("visibilitychange", back);
+        document.addEventListener("spiewnik-resume", back);
+        return;
+      }
+      setErr(t("authGoogleFailed") + (detail ? ` (${detail})` : "")); setBusy(false); return;
     }
     try {
       const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
