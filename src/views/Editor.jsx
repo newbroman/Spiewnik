@@ -3,6 +3,7 @@ import { LANGS, SPLIT_RE, aiCapHit, hostOf, langOf, lyricsWordOf, normLines, str
 import { clearDraft, getDraft, getLyricSource, setDraft, setLyricSource } from "../lib/local.js";
 import { translateLines } from "../lib/translate.js";
 import { apiHeaders } from "../supabase.js";
+import BackButton from "./BackButton.jsx";
 import { useT } from "../lib/i18nContext.js";
 
 const FIELDS = ["title", "artist", "album", "titleEn", "albumEn", "language", "pl", "en"];
@@ -314,7 +315,7 @@ export default function Editor({ song, provider, setProvider, hasOwnKey, onSaveK
   return (
     <>
       <div className="rbar">
-        <button className="icbtn" onClick={onBack} aria-label={t("back")}>←</button>
+        <BackButton onClick={onBack} />
         <div className="ttl"><h2>{t("edit")}</h2><p>{song.title}</p></div>
       </div>
       <div className="editor">

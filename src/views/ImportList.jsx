@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { norm } from "../lib/util.js";
+import BackButton from "./BackButton.jsx";
 import { useT } from "../lib/i18nContext.js";
 
 // ---- Import a shared song list (titles only, no lyrics) ---------------------
@@ -12,7 +13,7 @@ export default function ImportList({ list, songs, offline, onAdd, onSkip }) {
   return (
     <>
       <div className="rbar">
-        <button className="icbtn" onClick={onSkip} aria-label={t("back")}>←</button>
+        <BackButton onClick={onSkip} />
         <div className="ttl"><h2>{t("importH")}</h2><p>{t("importCount", { n: list.length })}</p></div>
       </div>
       <div className="editor">

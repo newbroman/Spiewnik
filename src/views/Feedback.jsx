@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { supabase } from "../supabase.js";
 import { useT } from "../lib/i18nContext.js";
+import BackButton from "./BackButton.jsx";
 import { playPackage } from "../lib/local.js";
 
 // Feedback goes to the Google Play listing, where testers can leave private
@@ -31,7 +32,7 @@ export default function Feedback({ email, onBack, onSent }) {
   return (
     <>
       <div className="rbar">
-        <button className="icbtn" onClick={onBack} aria-label={t("back")}>←</button>
+        <BackButton onClick={onBack} />
         <div className="ttl"><h2>{t("feedback")}</h2><p>{t("feedbackSub")}</p></div>
       </div>
       <div className="editor">

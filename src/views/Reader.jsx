@@ -4,6 +4,7 @@ import { apiHeaders } from "../supabase.js";
 import { useT } from "../lib/i18nContext.js";
 import { clearLine, gradeLine, loadSongProgress } from "../lib/learning.js";
 import GlossSheet from "./GlossSheet.jsx";
+import BackButton from "./BackButton.jsx";
 import PrintSheet from "./PrintSheet.jsx";
 
 const MODE_KEY = "spiewnik.readmode.v1";
@@ -29,7 +30,16 @@ const writePlayers = (id, v) => {
 };
 const SOURCE_LABEL = { youtube: "YouTube", spotify: "Spotify", deezer: "Deezer", apple: "Apple Music" };
 
-// ---- The ⋮ menu: every reader action in one drop-down ---------------------
+// ---- One labelled toolbar button (icon above its word) -----------------------
+function ToolBtn({ icon, label, on, onClick }) {
+  return (
+    <button type="button" className={"rtool" + (on ? " on" : "")} aria-pressed={on === undefined ? undefined : !!on} onClick={onClick}>
+      <span className="rtic" aria-hidden="true">{icon}</span><span className="rtlbl">{label}</span>
+    </button>
+  );
+}
+
+// ---- "More": the rarer reader actions, opening on screen from the right ----
 // `sections` is a list of item lists (falsy entries skipped). An item is
 // { label, onClick, checked?, hint?, keepOpen? } or { heading }.
 function ReaderMenu({ label, sections }) {
@@ -46,8 +56,8 @@ function ReaderMenu({ label, sections }) {
   const groups = sections.filter(Boolean).map((g) => g.filter(Boolean)).filter((g) => g.some((x) => !x.heading));
   return (
     <div className="rmenuwrap" ref={ref}>
-      <button className="icbtn" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label}
-        onClick={() => setOpen((v) => !v)}>⋮</button>
+      <button type="button" className="rtool rtmore" aria-haspopup="menu" aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}><span className="rtic" aria-hidden="true">{open ? "▴" : "▾"}</span><span className="rtlbl">{label}</span></button>
       {open && (
         <div className="rmenu" role="menu">
           {groups.map((g, gi) => (
@@ -266,7 +276,7 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
     <>
       <div className="rhead2" ref={headRef}>
         <div className="rbar">
-          <button className="icbtn" onClick={onBack} aria-label={t("ariaBack")}>←</button>
+          <BackButton onClick={onBack} />
           <div className="ttl">
             <h2>{song.title}</h2>
             {song.titleEn && norm(song.titleEn) !== norm(song.title) && <p className="ttltrans">{song.titleEn}</p>}
@@ -274,11 +284,15 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
                  song.album ? song.album + (song.albumEn && norm(song.albumEn) !== norm(song.album) ? ` (${song.albumEn})` : "") : "",
                  song.language].filter(Boolean).join(" · ")}</p>
           </div>
-          <ReaderMenu label={t("menuOptions")} sections={[
-            [
-              has && { label: t("practice"), onClick: onPractice },
-              { label: t("edit"), onClick: onEdit },
-            ],
+        </div>
+        {/* The main actions as labelled buttons (Martin, 14 Dec 2026: "visible buttons with labels"); "More" on the
+            right holds the rarer ones and opens on screen. */}
+        <div className="rtools" role="toolbar" aria-label={t("readerTools")}>
+          {avail.length > 0 && <ToolBtn icon="♪" label={t("listen")} on={!collapsed} onClick={toggleCollapsed} />}
+          {has && <ToolBtn icon="⇄" label={t("translation")} on={mode === "side"} onClick={() => setMode(mode === "side" ? "study" : "side")} />}
+          {has && <ToolBtn icon="🎤" label={t("practice")} onClick={onPractice} />}
+          <ToolBtn icon="✎" label={t("edit")} onClick={onEdit} />
+          <ReaderMenu label={t("more")} sections={[
             has && [
               { heading: t("readMode") },
               { label: t("modeStudy"), checked: study, onClick: () => setMode("study") },
@@ -288,9 +302,8 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
               study && { label: allRevealed ? t("hideAll") : t("revealAll"), onClick: toggleAll },
             ],
             [
-              avail.length > 0 && { heading: t("menuPlayer") },
+              (avail.length > 1 || has) && { heading: t("menuPlayer") },
               ...(avail.length > 1 ? avail.map((s) => ({ label: SOURCE_LABEL[s], checked: eff === s, onClick: () => pick(s) })) : []),
-              avail.length > 0 && { label: collapsed ? t("playerExpand") : t("playerCollapse"), onClick: toggleCollapsed },
               has && { label: t("autoScroll"), checked: autoScroll, onClick: () => setAutoScroll((v) => !v) },
             ],
             has && [

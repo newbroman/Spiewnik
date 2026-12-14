@@ -523,7 +523,8 @@ export default function App() {
           onSave={saveDeeplKey} onSaveTarget={saveTargetLang} onBack={() => back()}
           missingAlbums={songs.filter((s) => !(s.album && s.album.trim())).length} onBackfill={backfillAlbums}
           missingTitles={songs.filter((s) => s.title && s.title.trim() && !(s.titleEn && s.titleEn.trim())).length}
-          onBackfillTitles={backfillTitles} />
+          onBackfillTitles={backfillTitles}
+          email={session.user.email} onSignOut={signOut} onFeedback={() => setChooser(true)} onHelp={() => go("help")} />
       )}
       {view === "add" && <AddSong key={addPrefill || "add"} initialQuery={addPrefill} onBack={() => back()} onCreate={createSong} />}
       {view === "discover" && discover && (

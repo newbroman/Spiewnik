@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { LANGS, aiCapHit, langOf, songWordOf } from "../lib/util.js";
 import { apiHeaders } from "../supabase.js";
 import { blobToBase64 } from "../lib/practice.js";
+import BackButton from "./BackButton.jsx";
 import { useT } from "../lib/i18nContext.js";
 
 // ---- Add a song (search, pick, or add manually) ----------------------------
@@ -141,7 +142,7 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
   return (
     <>
       <div className="rbar">
-        <button className="icbtn" onClick={onBack} aria-label={t("back")}>←</button>
+        <BackButton onClick={onBack} />
         <div className="ttl"><h2>{t("addTitle")}</h2><p>{t("addSub")}</p></div>
       </div>
       <div className="editor">

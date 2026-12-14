@@ -1,4 +1,5 @@
 import React from "react";
+import BackButton from "./BackButton.jsx";
 import { useT } from "../lib/i18nContext.js";
 
 export default function Help({ onBack, onReplayTour }) {
@@ -7,7 +8,7 @@ export default function Help({ onBack, onReplayTour }) {
   return (
     <>
       <div className="rbar">
-        <button className="icbtn" onClick={onBack} aria-label={t("back")}>←</button>
+        <BackButton onClick={onBack} />
         <div className="ttl"><h2>{t("help")}</h2><p>{t("helpSub")}</p></div>
       </div>
       <div className="editor">

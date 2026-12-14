@@ -1,38 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { SPLIT_RE, esc, norm } from "../lib/util.js";
 import { useT } from "../lib/i18nContext.js";
 
 // ---- Library list -----------------------------------------------------------
-// ---- Overflow (⋮) menu: Settings, Help, Feedback, Sign out ------------------
-function OverflowMenu({ items }) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    const esc = (e) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
-  }, [open]);
-  return (
-    <div className="ovmenu" ref={ref}>
-      <button className="ovbtn" aria-label={t("menu")} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>⋮</button>
-      {open && (
-        <div className="ovlist" role="menu">
-          {items.map((it) => (
-            <button key={it.label} role="menuitem" className={"ovitem" + (it.accent ? " accent" : "")}
-              onClick={() => { setOpen(false); it.onClick(); }}>
-              <span className="ovic" aria-hidden="true">{it.icon}</span>{it.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 // `recent` = recently opened songs (most recent first). `offline` disables edits.
 import { isKnownSupporter } from "../lib/billing.js";
 import { StatsStrip, LearnLinks, useDueCount } from "./Stats.jsx";
@@ -132,16 +102,15 @@ export default function ListView({ songs, loading, email, recent = [], offline, 
   return (
     <>
       <div className="top">
+        <div className="eyebrow">{t("libraryEyebrow")}{isKnownSupporter() && <span className="supbadge">♥ {t("supporterBadge")}</span>}</div>
         <div className="toprow">
-          <div className="eyebrow">{t("libraryEyebrow")}{isKnownSupporter() && <span className="supbadge">♥ {t("supporterBadge")}</span>}</div>
-          <OverflowMenu items={[
-            { icon: "⚙", label: t("settings"), onClick: onSettings },
-            { icon: "?", label: t("help"), onClick: onHelp },
-            { icon: "✉", label: t("feedback"), onClick: onFeedback, accent: true },
-            { icon: "⎋", label: t("signOut"), onClick: onSignOut },
-          ]} />
+          <h1>Śpiewnik</h1>
+          {/* Labelled buttons, no ⋮ (Martin, 14 Dec 2026). Feedback and Sign out are in Settings, under Account. */}
+          <div className="topacts">
+            <button type="button" className="topact" onClick={onHelp}><span aria-hidden="true">?</span> {t("help")}</button>
+            <button type="button" className="topact" onClick={onSettings}><span aria-hidden="true">⚙</span> {t("settings")}</button>
+          </div>
         </div>
-        <h1>Śpiewnik</h1>
         <p>{songs.length === 0
           ? t("emptyIntro")
           : `${t("filled", { done, total: songs.length })} ${t("signedInAs", { email })}`}</p>

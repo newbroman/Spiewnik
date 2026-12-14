@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { gradeLine, loadDue, songTrans } from "../lib/learning.js";
 import { sortQueue } from "../lib/srs.js";
+import BackButton from "./BackButton.jsx";
 import { useT } from "../lib/i18nContext.js";
 
 // ---- Daily review queue across all songs ------------------------------------
@@ -34,7 +35,7 @@ export default function Review({ songs, onBack, onOpenSong }) {
   return (
     <>
       <div className="rbar">
-        <button className="icbtn" onClick={onBack} aria-label={t("ariaBack")}>←</button>
+        <BackButton onClick={onBack} />
         <div className="ttl">
           <h2>{t("review")}</h2>
           <p aria-live="polite">{queue ? t("reviewSub", { n: queue.length }) : "…"}</p>
