@@ -3,7 +3,10 @@ import { flashGlobal } from "./toast.js";
 // If an OpenAI-backed call was refused for hitting the monthly cap (HTTP 429),
 // show a friendly toast and tell the caller to stop. `tr` is the view's translator.
 export function aiCapHit(r, tr) {
-  if (r && r.status === 429) { flashGlobal(tr("aiLimit")); return true; }
+  if (r && r.status === 429) {
+    const own = r.headers && r.headers.get && r.headers.get("x-ai-limit") === "own";
+    flashGlobal(own ? tr("aiOwnLimit") : tr("aiLimit")); return true;
+  }
   return false;
 }
 

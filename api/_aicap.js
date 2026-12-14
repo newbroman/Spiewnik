@@ -27,8 +27,15 @@
 //  OWN KEY (12 Dec 2026, Martin: rely on users' own keys)
 //  -------------------------------------------------------
 //  A user who has saved their own OpenAI key (public.get_user_key('openai'),
-//  migration 003) runs on that key: no cap, nothing counted. Everyone else
-//  gets a small free trial on the shared key (AI_LIMIT a month).
+//  migration 003) runs on that key. Everyone else gets a small free trial on
+//  the shared key (AI_LIMIT a month).
+//
+//  OWN-KEY SAFETY CEILING (14 Dec 2026, Martin: 1,000 a month)
+//  ------------------------------------------------------------
+//  Own-key calls are counted under kind "ai_own" and refused at OWN_AI_LIMIT,
+//  so a bug or a stuck loop can't run up the user's own OpenAI bill. This one
+//  fails OPEN if the usage store can't be read: it's the user's key, and their
+//  own OpenAI budget limit is the real backstop.
 // ============================================================================
 
 import { getUser, passphraseOk } from "./_auth.js";
@@ -36,6 +43,9 @@ import { rpc, readUsage, consumeUsage, KIND_AI } from "./_supa.js";
 
 // Free trial on the shared key, per user per month (Martin, 12 Dec 2026: 50).
 export const AI_LIMIT = 50;
+// Safety ceiling on a user's OWN key, per month (Martin, 14 Dec 2026: 1,000).
+export const OWN_AI_LIMIT = 1000;
+export const KIND_AI_OWN = "ai_own";
 
 // The user's own OpenAI key, or null. If the lookup fails (migration 003 not
 // applied yet, Supabase hiccup) we treat it as "no own key": the user then
@@ -64,8 +74,9 @@ export async function aiUsage(user) {
 //    { status: 429, limit, used }          — monthly ceiling reached
 //    { status: 503 }                       — usage store unavailable
 //    { ok: true, charge, used, limit }     — allowed; call charge() on success
+//    { status: 429, own: true, limit, used } — own-key safety ceiling reached
 //    { ok: true, own: true, key, charge }  — the user's own key: use `key`,
-//                                            charge() is a no-op
+//                                            charge() counts toward OWN_AI_LIMIT
 //
 //  The legacy passphrase (single-user mode) is uncapped: charge is a no-op.
 // ----------------------------------------------------------------------------
@@ -78,7 +89,16 @@ export async function gateAI(req) {
   if (!user) return { status: 401 };
 
   const own = await ownOpenAIKey(user);
-  if (own) return { ok: true, own: true, key: own, charge: async () => null, used: null, limit: null, user };
+  if (own) {
+    let used = 0;
+    try {
+      used = (await readUsage(user, KIND_AI_OWN))[KIND_AI_OWN] || 0;
+    } catch (e) {
+      console.log("gateAI: own-key usage read failed", e && e.message);
+    }
+    if (used >= OWN_AI_LIMIT) return { status: 429, own: true, limit: OWN_AI_LIMIT, used };
+    return { ok: true, own: true, key: own, charge: chargeFor(user, KIND_AI_OWN), used, limit: OWN_AI_LIMIT, user };
+  }
 
   let used;
   try {
@@ -89,15 +109,18 @@ export async function gateAI(req) {
   }
   if (used >= AI_LIMIT) return { status: 429, limit: AI_LIMIT, used };
 
-  // Call ONLY after the OpenAI work has succeeded. Best effort: a failed
-  // charge is logged, never turned into an error for a request that worked.
-  const charge = async () => {
+  return { ok: true, charge: chargeFor(user, KIND_AI), used, limit: AI_LIMIT, user };
+}
+
+// Call ONLY after the OpenAI work has succeeded. Best effort: a failed charge
+// is logged, never turned into an error for a request that worked.
+function chargeFor(user, kind) {
+  return async () => {
     try {
-      return await consumeUsage(user, KIND_AI, 1);
+      return await consumeUsage(user, kind, 1);
     } catch (e) {
       console.log("gateAI: charge failed", e && e.message);
       return null;
     }
   };
-  return { ok: true, charge, used, limit: AI_LIMIT, user };
 }

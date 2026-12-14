@@ -6,13 +6,16 @@ import { useT } from "../lib/i18nContext.js";
 
 const DEEPL_SIGNUP = "https://www.deepl.com/pro-api";
 const OPENAI_SIGNUP = "https://platform.openai.com/api-keys";
+// YouTube: create a project WITHOUT a billing account first (then the API can
+// never charge), then enable the API in that project.
+const YOUTUBE_PROJECT = "https://console.cloud.google.com/projectcreate";
 const YOUTUBE_SIGNUP = "https://console.cloud.google.com/apis/library/youtube.googleapis.com";
 const SPOTIFY_SIGNUP = "https://developer.spotify.com/dashboard";
 
 // One card for a user's own service key(s): OpenAI and YouTube take one field,
 // Spotify two (client ID and secret). `onSave(values)` gets an array in field
 // order and resolves to true when saved; all-empty removes the key.
-function OwnKeyCard({ title, has, status, what, steps, signup, signupLabel, fields, hint, onSave }) {
+function OwnKeyCard({ title, has, status, what, steps, warn, links, signup, signupLabel, fields, hint, onSave }) {
   const t = useT();
   const [vals, setVals] = useState(() => fields.map(() => ""));
   const [busy, setBusy] = useState(false);
@@ -28,7 +31,10 @@ function OwnKeyCard({ title, has, status, what, steps, signup, signupLabel, fiel
         <h4>{t("openaiWhatH")}</h4>
         <p>{what}</p>
         <p>{steps}</p>
-        <a className="findbtn" href={signup} target="_blank" rel="noreferrer">{signupLabel}</a>
+        {warn && <p className="keywarn">{warn}</p>}
+        {(links || [[signup, signupLabel]]).map(([href, label]) => (
+          <a key={href} className="findbtn" href={href} target="_blank" rel="noreferrer">{label}</a>
+        ))}
       </div>
       {fields.map((f, i) => (
         <div className="pwfield" key={i} style={i ? { marginTop: 8 } : undefined}>
@@ -145,6 +151,7 @@ export default function Settings({ usage, hasOwnKey, ownKeys, onSaveOwn, targetL
             <p>{t("deeplWhat")}</p>
             <p>{t("deeplSteps")}</p>
             <p className="keycard">{t("deeplCard")}</p>
+            <p className="keywarn">{t("deeplWarn")}</p>
             <a className="findbtn" href={DEEPL_SIGNUP} target="_blank" rel="noreferrer">{t("getKeyFree")}</a>
           </div>
           <div className="pwfield">
@@ -166,7 +173,7 @@ export default function Settings({ usage, hasOwnKey, ownKeys, onSaveOwn, targetL
           status={ownKeys.openai ? <p className="setstate ok">{t("openaiKeySetOk")}</p>
             : ai && typeof ai.limit === "number" ? <p className="setstate">{t("openaiTrial", { used: fmt(ai.used || 0), limit: fmt(ai.limit) })}</p>
             : null}
-          what={t("openaiWhat")} steps={t("openaiSteps")}
+          what={t("openaiWhat")} steps={t("openaiSteps")} warn={t("openaiWarn")}
           signup={OPENAI_SIGNUP} signupLabel={t("openaiGetKey")}
           fields={[t("openaiPaste")]} hint={t("openaiHint")}
           onSave={([k]) => onSaveOwn("openai", k)} />
@@ -175,8 +182,8 @@ export default function Settings({ usage, hasOwnKey, ownKeys, onSaveOwn, targetL
           title={t("youtubeKeyH")}
           has={!!ownKeys.youtube}
           status={<p className={ownKeys.youtube ? "setstate ok" : "setstate"}>{ownKeys.youtube ? t("youtubeKeySetOk") : t("youtubeKeyNone")}</p>}
-          what={t("youtubeWhat")} steps={t("youtubeSteps")}
-          signup={YOUTUBE_SIGNUP} signupLabel={t("youtubeGetKey")}
+          what={t("youtubeWhat")} steps={t("youtubeSteps")} warn={t("youtubeWarn")}
+          links={[[YOUTUBE_PROJECT, t("youtubeNewProject")], [YOUTUBE_SIGNUP, t("youtubeEnableApi")]]}
           fields={[t("youtubePaste")]} hint={t("openaiHint")}
           onSave={([k]) => onSaveOwn("youtube", k)} />
 
@@ -184,7 +191,7 @@ export default function Settings({ usage, hasOwnKey, ownKeys, onSaveOwn, targetL
           title={t("spotifyKeyH")}
           has={!!ownKeys.spotify}
           status={<p className={ownKeys.spotify ? "setstate ok" : "setstate"}>{ownKeys.spotify ? t("spotifyKeySetOk") : t("spotifyKeyNone")}</p>}
-          what={t("spotifyWhat")} steps={t("spotifySteps")}
+          what={t("spotifyWhat")} steps={t("spotifySteps")} warn={t("spotifyWarn")}
           signup={SPOTIFY_SIGNUP} signupLabel={t("spotifyGetKey")}
           fields={[t("spotifyIdPaste"), t("spotifySecretPaste")]} hint={t("openaiHint")}
           onSave={([id, secret]) => onSaveOwn("spotify", { id, secret })} />
