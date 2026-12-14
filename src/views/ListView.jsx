@@ -107,7 +107,6 @@ export default function ListView({ songs, loading, email, recent = [], offline, 
           <h1>Śpiewnik</h1>
           {/* Labelled buttons, no ⋮ (Martin, 14 Dec 2026). Feedback and Sign out are in Settings, under Account. */}
           <div className="topacts">
-            <button type="button" className="topact" onClick={onHelp}><span aria-hidden="true">?</span> {t("help")}</button>
             <button type="button" className="topact" onClick={onSettings}><span aria-hidden="true">⚙</span> {t("settings")}</button>
           </div>
         </div>

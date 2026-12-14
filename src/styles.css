@@ -512,11 +512,12 @@
 .supbadge{ display:inline-block; margin-left:10px; padding:2px 9px; border-radius:999px; background:rgba(214,124,112,.18); color:var(--rose); font-family:var(--ui); font-size:11.5px; font-weight:600; letter-spacing:0; text-transform:none; vertical-align:middle; }
 
 /* ---- Labelled buttons instead of ⋮ (Martin, 14 Dec 2026) ---- */
-.backbtn{ display:inline-flex; align-items:center; gap:6px; white-space:nowrap; flex:none; font-weight:600; }
+/* Back: an arrow only, a 48×48 target (Martin, 14 Dec 20:37) */
+button.icbtn.backbtn{ display:inline-flex; align-items:center; justify-content:center; flex:none; width:48px; height:48px; min-width:48px; padding:0; font-size:22px; font-weight:600; }
 .toprow{ flex-wrap:nowrap; margin-top:4px; }
 .toprow h1{ margin:0; min-width:0; }
 .topacts{ display:flex; gap:8px; flex:none; }
-.topact{ min-height:40px; padding:0 12px; border-radius:10px; background:var(--night-2); border:1px solid var(--line); color:var(--mist); font:600 13px var(--ui); white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+.topact{ flex:none; min-height:40px; padding:0 12px; border-radius:10px; background:var(--night-2); border:1px solid var(--line); color:var(--mist); font:600 13px var(--ui); white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
 .acctbtns{ flex-wrap:wrap; }
 /* Reader: Listen · Translation · Practice · Edit · More */
 .rtools{ display:flex; gap:5px; padding:0 12px 10px; align-items:stretch; flex-wrap:wrap; }
@@ -536,3 +537,6 @@
   .rtool{ min-height:44px; flex-direction:row; gap:6px; }
   .rmenu{ max-height:calc(100vh - 24px); }
 }
+/* Settings title with the Supporter badge: the badge drops below the title on narrow phones rather than cutting "Ustawienia" */
+.rbar .ttl h2:has(.supbadge){ white-space:normal; display:flex; flex-wrap:wrap; align-items:center; column-gap:8px; row-gap:2px; }
+.rbar .ttl h2 .supbadge{ margin-left:0; }
