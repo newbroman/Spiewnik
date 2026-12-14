@@ -33,6 +33,19 @@ export function setLyricSource(id, src) {
   write(SRC_KEY, all);
 }
 
+// The wrapper's version code. From 1.3.1 (code 3) the Play app opens
+// /?twa_vc=<code>; read it at load, before App.jsx tidies the URL to "/".
+// Older wrappers don't send it, so null means "1.3.0 or older".
+(() => {
+  try {
+    const vc = new URLSearchParams(window.location.search).get("twa_vc");
+    if (vc && /^\d{1,6}$/.test(vc)) sessionStorage.setItem("spiewnik.twa_vc", vc);
+  } catch {}
+})();
+export function wrapperVersionCode() {
+  try { return sessionStorage.getItem("spiewnik.twa_vc"); } catch { return null; }
+}
+
 // Running as the Play Store app (Trusted Web Activity)? Android passes an
 // android-app:// referrer on launch only, so remember it for the session.
 export function isTWA() {
@@ -65,6 +78,10 @@ export function webGateOn() {
 
 // Which Play package launched us (old app.spiewnik.twa or new
 // uk.newbroman.spiewnik). Defaults to the new one.
+// The package from the launch referrer, or null if none was seen.
+export function launchPackage() {
+  try { isTWA(); return sessionStorage.getItem("spiewnik.pkg"); } catch { return null; }
+}
 export function playPackage() {
   try { isTWA(); return sessionStorage.getItem("spiewnik.pkg") || "uk.newbroman.spiewnik"; }
   catch { return "uk.newbroman.spiewnik"; }

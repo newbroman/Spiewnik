@@ -510,3 +510,6 @@
 .aspill button{ width:40px; height:40px; border-radius:50%; border:0; background:rgba(255,255,255,.08); color:#f3ede1; font-size:18px; cursor:pointer; }
 .aspill .asstop{ font-size:13px; }
 @media print{ .rmenuwrap, .aspill{ display:none !important; } }
+
+/* Supporter badge (Settings title, library eyebrow) */
+.supbadge{ display:inline-block; margin-left:10px; padding:2px 9px; border-radius:999px; background:rgba(214,124,112,.18); color:var(--rose); font-family:var(--ui); font-size:11.5px; font-weight:600; letter-spacing:0; text-transform:none; vertical-align:middle; }

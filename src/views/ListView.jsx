@@ -34,6 +34,7 @@ function OverflowMenu({ items }) {
 }
 
 // `recent` = recently opened songs (most recent first). `offline` disables edits.
+import { isKnownSupporter } from "../lib/billing.js";
 import { StatsStrip, LearnLinks, useDueCount } from "./Stats.jsx";
 
 export default function ListView({ songs, loading, email, recent = [], offline, onOpen, onDelete, onAdd, onDiscover, onSettings, onSignOut, onHelp, onFeedback, onShareList, onAddSample, onReview, onVocab }) {
@@ -132,7 +133,7 @@ export default function ListView({ songs, loading, email, recent = [], offline, 
     <>
       <div className="top">
         <div className="toprow">
-          <div className="eyebrow">{t("libraryEyebrow")}</div>
+          <div className="eyebrow">{t("libraryEyebrow")}{isKnownSupporter() && <span className="supbadge">♥ {t("supporterBadge")}</span>}</div>
           <OverflowMenu items={[
             { icon: "⚙", label: t("settings"), onClick: onSettings },
             { icon: "?", label: t("help"), onClick: onHelp },

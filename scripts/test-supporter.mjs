@@ -112,6 +112,8 @@ await test("GET setup check: configured, Google ok, Play access from the dummy-t
 const dg = { purchases: [], details: [{ itemId: "supporter", title: "Supporter (Śpiewnik – Learn by Song)", description: "Say thanks", price: { currency: "GBP", value: "1.99" } }], showResult: "ok" };
 const store = new Map();
 globalThis.sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+const lstore = new Map();
+globalThis.localStorage = { getItem: (k) => lstore.get(k) ?? null, setItem: (k, v) => lstore.set(k, String(v)) };
 globalThis.document = { referrer: "android-app://uk.newbroman.spiewnik/" };
 Object.defineProperty(globalThis, "navigator", { value: { language: "en-GB" }, configurable: true });
 globalThis.window = globalThis;
@@ -134,6 +136,14 @@ await test("client: details and price come from Play; not owned yet", async () =
   assert.equal(s.available, true); assert.equal(s.owned, false);
   assert.equal(s.item.price.value, "1.99");
   assert.equal(billing.formatPrice(s.item.price), "£1.99");
+  assert.deepEqual(s.check, { reason: "ok" });
+  assert.equal(billing.isKnownSupporter(), false);
+});
+await test("client: Play returns no product → check says no_product", async () => {
+  const keep = dg.details; dg.details = [];
+  const s = await billing.loadSupporter();
+  dg.details = keep;
+  assert.equal(s.available, false); assert.equal(s.check.reason, "no_product");
 });
 await test("client: buying sends sku 'supporter', server acknowledges, sheet completes 'success'", async () => {
   reset(); dg.showResult = "ok";
@@ -156,7 +166,21 @@ await test("client: an owned purchase shows as owned and is re-sent for acknowle
   reset(); dg.purchases = [{ itemId: "supporter", purchaseToken: TOKEN }];
   const s = await billing.loadSupporter();
   assert.equal(s.owned, true);
+  assert.equal(billing.isKnownSupporter(), true);
   await new Promise((r) => setTimeout(r, 50));
   assert.ok(state.calls.some((c) => c.url === "/api/supporter"));
+});
+await test("client: the reasons billing is unavailable (not the app, other package, no Digital Goods)", async () => {
+  const fresh = async () => import("../src/lib/billing.js?" + Math.random());
+  // local.js is shared, so its session flags stay; set them as each case needs.
+  store.set("spiewnik.twa", "0"); globalThis.document = { referrer: "" };
+  let b = await fresh(); await b.loadSupporter(); assert.equal(b.billingCheck().reason, "not_twa");
+  globalThis.document = { referrer: "android-app://app.spiewnik.twa/" };
+  b = await fresh(); await b.loadSupporter(); assert.deepEqual(b.billingCheck(), { reason: "wrong_package", pkg: "app.spiewnik.twa" });
+  globalThis.document = { referrer: "android-app://uk.newbroman.spiewnik/" };
+  const g = globalThis.getDigitalGoodsService; delete globalThis.getDigitalGoodsService;
+  b = await fresh(); const st = await b.loadSupporter(); assert.equal(b.billingCheck().reason, "no_dgapi");
+  assert.equal(st.owned, true, "a known supporter still shows as one");
+  globalThis.getDigitalGoodsService = g;
 });
 console.log(`\n${passed} passed`);
