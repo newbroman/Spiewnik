@@ -267,6 +267,12 @@ const EN = {
   clozePh: "Type the missing word", clozeCheck: "Check", clozeRight: "Correct!", clozeAccent: "Nearly — mind the accents: {w}",
   clozeWrong: "The answer is: {w}", clozeReveal: "Show answer", clozeScore: "{n} of {m} right", clozeNone: "No lyrics to make gaps from yet — add them under Edit first.",
   clozeAgain: "New gaps",
+  // "Moved" notice, shown only inside the old Play app app.spiewnik.twa (lib/moved.js)
+  movedTitle: "Śpiewnik has moved to a new app on Google Play",
+  movedBody: "Your songs and progress are kept: they belong to your account, not to this app. Install the new app and sign in with the same account (email or Google).",
+  movedGet: "Get the new app",
+  movedThen: "Then uninstall this old version.",
+  movedNotNow: "Not now",
 };
 
 
@@ -482,6 +488,11 @@ const PL = {
   clozePh: "Wpisz brakujące słowo", clozeCheck: "Sprawdź", clozeRight: "Dobrze!", clozeAccent: "Prawie — uważaj na znaki: {w}",
   clozeWrong: "Odpowiedź: {w}", clozeReveal: "Pokaż odpowiedź", clozeScore: "Dobrze: {n} z {m}", clozeNone: "Brak tekstu do ćwiczenia — najpierw dodaj go w Edytuj.",
   clozeAgain: "Nowe luki",
+  movedTitle: "Śpiewnik przeniósł się do nowej aplikacji w Google Play",
+  movedBody: "Twoje piosenki i postępy zostają: są przypisane do Twojego konta, nie do tej aplikacji. Zainstaluj nową aplikację i zaloguj się na to samo konto (e-mail lub Google).",
+  movedGet: "Pobierz nową aplikację",
+  movedThen: "Potem odinstaluj tę starą wersję.",
+  movedNotNow: "Nie teraz",
 };
 
 
