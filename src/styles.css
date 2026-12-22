@@ -540,3 +540,10 @@ button.icbtn.backbtn{ display:inline-flex; align-items:center; justify-content:c
 /* Settings title with the Supporter badge: the badge drops below the title on narrow phones rather than cutting "Ustawienia" */
 .rbar .ttl h2:has(.supbadge){ white-space:normal; display:flex; flex-wrap:wrap; align-items:center; column-gap:8px; row-gap:2px; }
 .rbar .ttl h2 .supbadge{ margin-left:0; }
+/* "Moved to a new app" card: only inside the old Play app app.spiewnik.twa (lib/moved.js) */
+.moved{ margin:12px 12px 4px; padding:18px 18px 14px; border-radius:16px; background:color-mix(in srgb, var(--rose) 16%, var(--night-2)); border:1px solid color-mix(in srgb, var(--rose) 45%, transparent); color:#f3ede1; text-align:center; font-family:var(--ui); }
+.moved-title{ margin:0 0 8px; font-family:var(--display); font-size:21px; line-height:1.25; font-weight:600; color:#f6efe2; text-wrap:balance; }
+.moved-body{ margin:0 auto 14px; max-width:46ch; font-size:14px; line-height:1.55; color:#e3dccd; }
+.moved-get{ display:block; max-width:340px; margin:0 auto; min-height:50px; line-height:50px; border-radius:12px; background:var(--rose); color:#20140f; font-size:16px; font-weight:700; text-decoration:none; }
+.moved-then{ margin:10px 0 4px; font-size:13px; color:var(--mist); }
+.moved-later{ min-height:40px; padding:0 14px; background:none; border:0; color:var(--mist-dim); font-family:var(--ui); font-size:13px; text-decoration:underline; cursor:pointer; }

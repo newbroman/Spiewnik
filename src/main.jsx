@@ -3,6 +3,8 @@ import ReactDOM from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App.jsx";
 import { installNativeShims } from "./lib/native.js";
+// Reads the launch referrer at once: the "moved" notice for the old Play app.
+import "./lib/moved.js";
 
 installNativeShims();
 import "./index.css";
