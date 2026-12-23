@@ -50,8 +50,6 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 
 - 23 Dec: store listing made searchable and translated (proposal), Martin to choose. `store/listing.json`, sent only by Actions > Store listing (not run).
 
-- 23 Dec: store listing made searchable and translated (proposal), Martin to choose. `store/listing.json`, sent only by Actions > Store listing (not run).
-
 ## Waiting for Martin (12 Dec)
 - Sign-in details for Google's reviewers on the new app (blocks Target audience).
 - OK to start the content-rating questionnaire (accepts IARC's terms).
