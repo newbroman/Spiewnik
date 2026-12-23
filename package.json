@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node scripts/test-learning.mjs && node scripts/test-own-keys.mjs && node scripts/test-media-keys.mjs && node scripts/test-supporter.mjs && node scripts/test-players.mjs && node scripts/test-moved.mjs"
+    "test": "node scripts/test-learning.mjs && node scripts/test-own-keys.mjs && node scripts/test-media-keys.mjs && node scripts/test-supporter.mjs && node scripts/test-players.mjs && node scripts/test-moved.mjs && node scripts/test-recognize.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

@@ -47,6 +47,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 | 2026-12-12 | **Rethink (supersedes 10 Dec money decisions)**: the app is **free with a supporter fee**; rely on users' own keys as much as possible: **own OpenAI key** as well as DeepL; **no song limit**; **own Spotify and YouTube API keys as options**. Wrapper 1.3.0 with Play Billing still needed (for the supporter product) | Martin |
 | 2026-12-12 | Details of the rethink: supporter fee is a **one-off** in-app product (price his); a **smaller free trial** on his OpenAI and DeepL keys for users without their own (caps to be set); the **website stays blocked** outside the Play app; Spotify and YouTube **only with the user's own keys** (no fallback to his; Deezer and iTunes still find songs) | Martin |
 | 2026-12-21 | Retire the old app `app.spiewnik.twa` the way the old Music of the Spheres app was: a "moved" screen on the page the old TWA loads, shown only inside the old app; no Play update | Martin |
+| 2026-12-23 | "Identify a song playing nearby" with AudD, only on the user's own AudD token (no shared key, fallback or trial); the result fills the Add Song search, nothing is added automatically | Martin |
 
 - 23 Dec: store listing made searchable and translated (proposal), Martin to choose. `store/listing.json`, sent only by Actions > Store listing (not run).
 
@@ -66,3 +67,4 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 | 2026-10 → 12-12 | Śpiewnik chat (session_01MRZxvFYCAw2rNqfan4hUor) | claude.ai cloud, linked to the L14 | Built the app (single-user → multi-user), Play closed testing for `app.spiewnik.twa`, the new app `uk.newbroman.spiewnik`, the move to Cloudflare | **handed over 12 Dec**. Last code commit `fa87b9f` (10 Dec). Last act: `hq/TAKEOVER.md`, `hq/HQ.md`, `hq/project-docs/`, `android/gen.mjs` |
 | 2026-12-12 → | **Hollingham Apps coordinator** (session_0121bgnF35cFNyj9ZFQ27Qea) | claude.ai cloud, linked to the L14 | Runs Śpiewnik from `hq/` | open |
 | 2026-12-12 → | **Śpiewnik app lead** (session_0121bgnCaep9VPVXhHLJJCDR) | claude.ai cloud | App lead under the coordinator (`LEADS.md` in `newbroman/hollingham-apps-hq`): code, builds, records. First: task 22 stage A | open |
+| 2026-12-23 | Śpiewnik feature session, under the coordinator (session_0121bgnF35cFNyj9ZFQ27Qea) | claude.ai cloud | "Identify a song" on branch `feature/song-id`; not merged, not live; see `hq/HANDOVER_2026-12-23-song-id.md` | done, waits for Martin |

@@ -9,14 +9,15 @@
 //  /api/translate op "usage" as `keys`.
 //
 //  CONTRACT — POST, JSON body, Authorization: Bearer <supabase token>
-//    { op: "set", service: "openai" | "youtube", key: string }   empty = remove
+//    { op: "set", service: "openai" | "youtube" | "audd", key: string }   empty = remove
 //    { op: "set", service: "spotify", id: string, secret: string } both empty = remove
 //    -> 200 { ok: true, service, hasKey: boolean }
 //    -> 400 { error: "invalid_key", message }  ·  400 unknown service
 //    -> 401 not signed in  ·  502 the service couldn't check the key
 //    -> 503 { error: "store_unavailable" } (e.g. migration 003 not applied)
 //
-//  Services: "openai" (stage B); "youtube" and "spotify" (stage C, optional).
+//  Services: "openai" (stage B); "youtube" and "spotify" (stage C, optional);
+//  "audd" (identify a song playing nearby; migration 004).
 // ============================================================================
 
 import { getUser, ALLOW_HEADERS } from "./_auth.js";
@@ -74,6 +75,27 @@ export const SERVICES = {
     },
     name: "Spotify",
   },
+  // AudD music recognition (/api/recognize).
+  audd: {
+    kind: "audd",
+    looksLike: (k) => /^[A-Za-z0-9]{20,64}$/.test(k),
+    // Sends the token with no audio, so nothing is recognised. A good token is
+    // then expected to get some other error ("no file"). Treating 900 and 901
+    // as "bad token" is a best guess from AudD's docs, NOT verified against
+    // the real service.
+    check: async (k) => {
+      try {
+        const fd = new FormData();
+        fd.append("api_token", k);
+        const r = await fetch("https://api.audd.io/", { method: "POST", body: fd });
+        const j = await r.json();
+        const code = Number(j && j.error && j.error.error_code);
+        if (code === 900 || code === 901) return "invalid";
+        return r.ok && j && j.status ? "ok" : "unavailable";
+      } catch { return "unavailable"; }
+    },
+    name: "AudD",
+  },
 };
 
 export default async function handler(req, res) {
@@ -102,7 +124,7 @@ export default async function handler(req, res) {
     : [String(body.key == null ? "" : body.key).trim()];
   const removing = vals.every((v) => !v);
   if (!removing) {
-    const an = /^[AEIOU]/.test(svc.name) ? "an" : "a";
+    const an = /^[AEIOU]/.test(svc.name) ? "an" : "a";   // "an AudD key"
     if (vals.some((v) => !v) || !svc.looksLike(...vals)) {
       return res.status(400).json({ error: "invalid_key", message: svc.kinds ? `Add both the client ID and the client secret of your ${svc.name} app.` : `That doesn't look like ${an} ${svc.name} key.` });
     }

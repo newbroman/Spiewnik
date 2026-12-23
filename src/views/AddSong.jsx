@@ -26,6 +26,20 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
   const [aiMode, setAiMode] = useState(false);    // current results came from AI
   const [openai, setOpenai] = useState(false);     // OPENAI key present → voice + AI offered
   const vMediaRef = useRef(null), vStreamRef = useRef(null), vChunksRef = useRef([]);
+  const [listen, setListen] = useState("");        // identify a song: "" | "rec" | "busy"
+  const [listenMsg, setListenMsg] = useState("");  // string key of the message to show
+  const lMediaRef = useRef(null);
+  const micRef = useRef("");                       // who holds the microphone: "" | "voice" | "listen"
+  const goneRef = useRef(false);
+
+  // Leaving the screen while identifying: stop the microphone, send nothing.
+  useEffect(() => {
+    goneRef.current = false;
+    return () => {
+      goneRef.current = true;
+      try { if (lMediaRef.current && lMediaRef.current.state !== "inactive") lMediaRef.current.stop(); } catch {}
+    };
+  }, []);
 
   // Voice search and AI suggestions both need the OpenAI key; check once.
   useEffect(() => {
@@ -80,21 +94,24 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
       setVoiceRec(false);
       return;
     }
+    if (micRef.current) return;
+    micRef.current = "voice";
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch { return; }
+    catch { micRef.current = ""; return; }
     vStreamRef.current = stream; vChunksRef.current = [];
     const mime = window.MediaRecorder?.isTypeSupported("audio/webm") ? "audio/webm"
       : window.MediaRecorder?.isTypeSupported("audio/mp4") ? "audio/mp4" : "";
     let mr;
     try { mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
-    catch { stream.getTracks().forEach((t) => t.stop()); return; }
+    catch { stream.getTracks().forEach((t) => t.stop()); micRef.current = ""; return; }
     vMediaRef.current = mr;
     const chunks = vChunksRef.current;
     mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     mr.onstop = async () => {
       try { vStreamRef.current?.getTracks().forEach((t) => t.stop()); } catch {}
       setVoiceRec(false);
+      micRef.current = "";
       const blob = new Blob(chunks, { type: mime || "audio/webm" });
       if (!blob.size) return;
       setBusy(true);
@@ -112,6 +129,60 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
     };
     mr.start(); setVoiceRec(true);
     setTimeout(() => { try { if (mr.state !== "inactive") mr.stop(); } catch {} }, 6000); // short query cap
+  }
+
+  // Identify a song playing nearby (AudD, on the user's own token): record up to
+  // 10 s, then put "Artist Title" in the box and run the normal search. Nothing
+  // is added until the user picks a result.
+  async function toggleListen() {
+    if (listen === "rec") {
+      try { if (lMediaRef.current && lMediaRef.current.state !== "inactive") lMediaRef.current.stop(); } catch {}
+      return;
+    }
+    if (micRef.current || listen) return;
+    micRef.current = "listen";
+    setListenMsg("");
+    let stream, mr;
+    // The browser's voice processing is made for speech and spoils music.
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    catch { micRef.current = ""; setListenMsg("listenNoMic"); return; }
+    const release = () => { try { stream.getTracks().forEach((tr) => tr.stop()); } catch {} micRef.current = ""; };
+    if (goneRef.current) { release(); return; }
+    const mime = window.MediaRecorder?.isTypeSupported("audio/webm") ? "audio/webm"
+      : window.MediaRecorder?.isTypeSupported("audio/mp4") ? "audio/mp4" : "";
+    try { mr = new MediaRecorder(stream, { audioBitsPerSecond: 128000, ...(mime ? { mimeType: mime } : {}) }); }
+    catch { release(); setListenMsg("listenNoMic"); return; }
+    lMediaRef.current = mr;
+    const chunks = [];
+    let timer;
+    mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = async () => {
+      clearTimeout(timer);
+      release();
+      if (goneRef.current) return;
+      const type = mime || mr.mimeType || "audio/webm";
+      const blob = new Blob(chunks, { type });
+      if (!blob.size) { setListen(""); setListenMsg("listenNotFound"); return; }
+      setListen("busy");
+      try {
+        const b64 = await blobToBase64(blob);
+        const r = await fetch("/api/recognize", {
+          method: "POST", headers: { "Content-Type": "application/json", ...apiHeaders() },
+          body: JSON.stringify({ audio: b64, mime: type }),
+        });
+        const j = await r.json();
+        if (goneRef.current) return;
+        if (j.found) {
+          const query = `${j.artist || ""} ${j.title}`.trim();
+          setQ(query); primarySearch(query);
+        } else if (j.error === "own_key_required") setListenMsg("listenNeedsKey");
+        else if (j.error === "invalid_key") setListenMsg("listenBadKey");
+        else setListenMsg("listenNotFound");
+      } catch { setListenMsg("listenNotFound"); }
+      finally { setListen(""); }
+    };
+    mr.start(); setListen("rec");
+    timer = setTimeout(() => { try { if (mr.state !== "inactive") mr.stop(); } catch {} }, 10000);
   }
 
   // The main search action: the catalogue (Spotify / iTunes / Deezer), or — for
@@ -160,15 +231,22 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
               <input value={q} autoFocus={!initialQuery} placeholder={t("searchPh")}
                 onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && primarySearch()} />
               {openai && (
-                <button className={"micbtn" + (voiceRec ? " on" : "")} onClick={toggleVoice} aria-label={t("voiceSearch")} title={t("voiceSearch")}>
+                <button className={"micbtn" + (voiceRec ? " on" : "")} onClick={toggleVoice} disabled={!!listen} aria-label={t("voiceSearch")} title={t("voiceSearch")}>
                   {voiceRec ? "⏹" : "🎤"}
                 </button>
               )}
+              <button className={"micbtn" + (listen === "rec" ? " on" : "")} onClick={toggleListen}
+                disabled={voiceRec || listen === "busy"} aria-label={t("identifySong")} title={t("identifySong")}>
+                {listen === "rec" ? "⏹" : listen === "busy" ? "…" : "🎵"}
+              </button>
               <button className="searchbtn" onClick={() => primarySearch()} disabled={busy || aiBusy || !q.trim()}>
                 {busy ? "…" : t("search")}
               </button>
             </div>
             <p className="searchtip">{t("linkTip")}</p>
+            {(listen || listenMsg) && (
+              <p className="searchtip" role="status">{t(listen === "rec" ? "listening" : listen === "busy" ? "listenWorking" : listenMsg)}</p>
+            )}
             {openai && (
               <>
                 <button className="aibtn" onClick={() => askAI()} disabled={aiBusy || busy || !q.trim()}>
