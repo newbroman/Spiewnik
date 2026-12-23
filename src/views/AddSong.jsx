@@ -131,10 +131,11 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
     setTimeout(() => { try { if (mr.state !== "inactive") mr.stop(); } catch {} }, 6000); // short query cap
   }
 
-  // Identify a song playing nearby (AudD: the user's own token, or 10 a month
-  // on the shared one): record up to
-  // 10 s, then put "Artist Title" in the box and run the normal search. Nothing
-  // is added until the user picks a result.
+  // Identify a song playing nearby: record up to 10 s; the server asks AudD
+  // (the user's own token, or 10 a month on the shared one) and, failing that,
+  // tries by the sung words (Whisper + chat model, on the AI allowance). Then
+  // put "Artist Title" in the box and run the normal search. Nothing is added
+  // until the user picks a result.
   async function toggleListen() {
     if (listen === "rec") {
       try { if (lMediaRef.current && lMediaRef.current.state !== "inactive") lMediaRef.current.stop(); } catch {}
@@ -143,12 +144,12 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
     if (micRef.current || listen) return;
     micRef.current = "listen";
     setListenMsg("");
-    // No own key and no free tries left: say so before recording anything.
+    // Neither way open (no AudD, no AI allowance): say so before recording.
     try {
       const s = await fetch("/api/recognize", { headers: { ...apiHeaders() } });
       if (s.ok) {
         const st = await s.json();
-        if (!st.own && !(st.trialLeft > 0)) { micRef.current = ""; setListenMsg("listenNeedsKey"); return; }
+        if (!st.own && !(st.trialLeft > 0) && !st.words) { micRef.current = ""; setListenMsg("listenNeedsKey"); return; }
       }
     } catch {}
     if (goneRef.current) { micRef.current = ""; return; }
@@ -178,7 +179,7 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
         const b64 = await blobToBase64(blob);
         const r = await fetch("/api/recognize", {
           method: "POST", headers: { "Content-Type": "application/json", ...apiHeaders() },
-          body: JSON.stringify({ audio: b64, mime: type }),
+          body: JSON.stringify({ audio: b64, mime: type, language }),
         });
         const j = await r.json();
         if (goneRef.current) return;

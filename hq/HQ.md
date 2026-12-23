@@ -49,6 +49,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 | 2026-12-21 | Retire the old app `app.spiewnik.twa` the way the old Music of the Spheres app was: a "moved" screen on the page the old TWA loads, shown only inside the old app; no Play update | Martin |
 | 2026-12-23 | "Identify a song playing nearby" with AudD on the user's own AudD token; the result fills the Add Song search, nothing is added automatically | Martin |
 | 2026-12-23 | Song ID: **10 identifications per user per month** on his AudD token (Cloudflare secret `AUDD_API_TOKEN`; changed from 3 in total the same evening, as AudD has no free plan and users won't sign up), own key optional; privacy paragraph approved | Martin |
+| 2026-12-23 | Song ID: AudD first, then automatic fallback by the words (Whisper + chat model) on the AI allowance | Martin |
 
 - 23 Dec: store listing made searchable and translated (proposal), Martin to choose. `store/listing.json`, sent only by Actions > Store listing (not run).
 

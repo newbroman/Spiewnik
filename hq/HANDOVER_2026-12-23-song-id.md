@@ -54,3 +54,24 @@ Draft for Martin (a list item under third parties, plus a paragraph):
 - Shared allowance added (first 3 in total, then changed by Martin to 10 a month) (`api/recognize.js`, `readUsage(..., { allTime: true })` in `api/_supa.js`), with tests. Needs Martin's AudD token as the Cloudflare production secret `AUDD_API_TOKEN`; without it the trial is simply off.
 - Play Data safety: declare Audio shared with a third party (AudD) for this feature.
 - AudD's account is a trial until 5 Jan 2027; after that `AUDD_API_TOKEN` needs a paid plan ($5/month for 1,000) or AudD's educational scheme, or the shared allowance simply stops (the app then asks for an own key).
+
+## Fallback "by the words" (branch `feature/song-id-words`, not live)
+Martin, 23 Dec: still one button. AudD first; if it finds nothing or errors, or can't be used (no own
+key and the month's 10 used, or no shared token), the same clip goes to Whisper and the words to
+`gpt-4o-mini`, which names the song or says none. The result fills the search box as before.
+
+- All server-side in `/api/recognize` (one upload), using `opTranscribe` and `chat` from `api/ai.js`
+  (now exported; behaviour unchanged) and `gateAI` from `api/_aicap.js`.
+- **AI usage**: ONE unit per request for Whisper + chat together (as `/api/ai` counts `findlyrics`),
+  kind `ai`, or `ai_own` on the user's own OpenAI key. Charged only if the step completes; a clip with
+  no words still costs one (Whisper ran); an OpenAI failure costs nothing.
+- AI allowance used up and AudD unusable: 403 `own_key_required` (AudD), as before.
+- `GET /api/recognize` now also answers `words`, so recording is allowed if either way is open.
+- No language hint is given to Whisper (the song may not be in the picked language); the chat model
+  gets the picked language as a hint.
+- No new UI strings. `public/privacy.html` has one added sentence.
+- **Untested**: any real Whisper or model call. How often Whisper reads sung words over music, and how
+  often the model names the right song (or wrongly names one), is unknown.
+- **To check before going live**: the privacy page's OpenAI bullet does not mention song ID, and the
+  Play Data safety form should declare audio shared with OpenAI for this too.
+
