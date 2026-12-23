@@ -70,10 +70,13 @@ export function notNow() { ss.set(NOT_NOW_KEY, "1"); }
 
 // Open the new app's Play page: the Play Store app through market://, and the
 // https page if nothing took the market:// link (the page is still in view).
-export function openNewApp() {
-  try { window.location.href = MARKET_URL; } catch {}
+export function openNewApp() { openStore(MARKET_URL, PLAY_URL); }
+
+// Also used by "Identify with Shazam" (lib/shazamShare.js names the addresses).
+export function openStore(marketUrl, webUrl) {
+  try { window.location.href = marketUrl; } catch {}
   setTimeout(() => {
-    try { if (document.visibilityState === "visible") window.location.href = PLAY_URL; } catch {}
+    try { if (document.visibilityState === "visible") window.location.href = webUrl; } catch {}
   }, 2000);
 }
 

@@ -1,38 +1,44 @@
-// Checks for "Identify a song" (/api/recognize and the AudD key):
-// node scripts/test-recognize.mjs. Supabase and AudD are stubbed.
+// Checks for "Recognise by the words" (/api/recognize):
+// node scripts/test-recognize.mjs. Supabase and OpenAI are stubbed.
 import assert from "node:assert/strict";
 
 const state = {};
-const reset = (o = {}) => Object.assign(state, { key: null, audd: { status: "success", result: null }, calls: [], saved: [], used: 0, usageDown: false, charged: 0 }, o);
+const reset = (o = {}) => Object.assign(state, { calls: [], openaiKey: null, aiUsed: 0, ownAiUsed: 0, usageDown: false, heard: "", answer: { none: true }, chatFails: false, kinds: [] }, o);
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
-  state.calls.push({ url, body: init.body });
+  state.calls.push({ url, body: init.body, headers: init.headers });
   if (url.includes("/.well-known/jwks.json")) return new Response("no", { status: 404 });
   if (url.includes("/auth/v1/user")) return json({ id: "user-1" });
-  if (url.includes("/rpc/get_user_key")) return json(JSON.parse(init.body).p_kind === "audd" ? state.key : null);
-  if (url.includes("/rpc/set_user_key")) { const b = JSON.parse(init.body); state.saved.push(b); return json(!!b.p_key); }
+  if (url.includes("/rpc/get_user_key")) return json(JSON.parse(init.body).p_kind === "openai" ? state.openaiKey : null);
   if (url.includes("/rest/v1/usage")) {
     if (state.usageDown) return new Response("down", { status: 500 });
     assert.ok(url.includes("&month=eq."), "usage is read for this month only");
-    return json(state.used ? [{ kind: "audd_trial", amount: state.used }] : []);
+    const kind = /kind=eq\.([a-z_]+)/.exec(url)[1];
+    const amount = { ai: state.aiUsed, ai_own: state.ownAiUsed }[kind] || 0;
+    return json(amount ? [{ kind, amount }] : []);
   }
-  if (url.includes("/rpc/consume_usage")) { state.charged += JSON.parse(init.body).p_amount; return json(state.used + state.charged); }
-  if (url === "https://api.audd.io/") return json(state.audd);
+  if (url.includes("/rpc/consume_usage")) { state.kinds.push(JSON.parse(init.body).p_kind); return json(1); }
+  if (url === "https://api.openai.com/v1/audio/transcriptions") return json({ text: state.heard });
+  if (url === "https://api.openai.com/v1/chat/completions") {
+    if (state.chatFails) return new Response("boom", { status: 500 });
+    return json({ choices: [{ message: { content: JSON.stringify(state.answer) } }] });
+  }
   throw new Error("unexpected fetch " + url);
 };
-process.env.AUDD_API_TOKEN = "SHARED-token"; // the shared token (10 uses per user per month)
+process.env.OPENAI_API_KEY = "SHARED-openai";
 
 const recognize = (await import("../api/recognize.js")).default;
-const keys = (await import("../api/keys.js")).default;
 const req = (body, auth = "Bearer fake.jwt.token") => ({ method: "POST", headers: auth ? { authorization: auth } : {}, query: {}, url: "/api/x", body });
 const call = (handler, r) => new Promise((done) => {
   const res = { statusCode: 200, setHeader() {}, status(c) { this.statusCode = c; return this; }, json(b) { done({ status: this.statusCode, body: b }); }, end() { done({ status: this.statusCode }); } };
   handler(r, res);
 });
 const audio = Buffer.from("clip").toString("base64");
-const TOKEN = "0123456789abcdef0123456789abcdef";
-const auddCalls = () => state.calls.filter((c) => c.url === "https://api.audd.io/");
+const get = () => ({ ...req(), method: "GET", body: undefined });
+const openaiCalls = (part = "api.openai.com") => state.calls.filter((c) => c.url.includes(part));
+const SUNG = { heard: "words that somebody is singing here", answer: { artist: "Band", title: "Song" } };
+const WORDS = { found: true, artist: "Band", title: "Song", via: "words" };
 
 let passed = 0;
 const test = async (name, fn) => { try { await fn(); passed++; console.log("ok  -", name); } catch (e) { console.error("FAIL -", name); throw e; } };
@@ -40,61 +46,64 @@ const test = async (name, fn) => { try { await fn(); passed++; console.log("ok  
 await test("not signed in: 401", async () => {
   reset();
   assert.equal((await call(recognize, req({ audio }, ""))).status, 401);
+  assert.equal((await call(recognize, { ...get(), headers: {} })).status, 401);
 });
-await test("no own key, 10 used this month: 403 own_key_required, AudD not called", async () => {
-  reset({ used: 10 });
+await test("words found: one AI unit, language only given to the chat model", async () => {
+  reset({ ...SUNG });
+  assert.deepEqual((await call(recognize, req({ audio, language: "Polish" }))).body, WORDS);
+  assert.equal(openaiCalls("transcriptions")[0].body.get("model"), "whisper-1");
+  assert.equal(openaiCalls("transcriptions")[0].body.get("language"), null);
+  assert.ok(JSON.parse(openaiCalls("chat")[0].body).messages[1].content.includes("Polish"));
+  assert.equal(openaiCalls()[0].headers.Authorization, "Bearer SHARED-openai");
+  assert.deepEqual(state.kinds, ["ai"]);
+});
+await test("model says none: found false", async () => {
+  reset({ heard: SUNG.heard });
+  assert.deepEqual((await call(recognize, req({ audio }))).body, { found: false, via: "words" });
+  assert.deepEqual(state.kinds, ["ai"]);
+});
+await test("no words heard: found false, chat model not asked", async () => {
+  reset({ heard: " \u266a " });
+  assert.deepEqual((await call(recognize, req({ audio }))).body, { found: false, via: "words" });
+  assert.equal(openaiCalls("chat").length, 0);
+});
+await test("AI allowance used up and no own key: 403 own_key_required OpenAI, OpenAI not called", async () => {
+  reset({ ...SUNG, aiUsed: 50 });
   const r = await call(recognize, req({ audio }));
-  assert.equal(r.status, 403); assert.equal(r.body.error, "own_key_required"); assert.equal(r.body.service, "AudD");
-  assert.equal(auddCalls().length, 0);
+  assert.equal(r.status, 403); assert.equal(r.body.error, "own_key_required"); assert.equal(r.body.service, "OpenAI");
+  assert.equal(openaiCalls().length, 0);
 });
-await test("no own key, trial left: shared token used, one use charged", async () => {
-  reset({ used: 8, audd: { status: "success", result: { artist: "Band", title: "Song" } } });
+await test("own OpenAI key used past the trial, counted as ai_own", async () => {
+  reset({ ...SUNG, aiUsed: 50, openaiKey: "OWN-openai" });
+  assert.deepEqual((await call(recognize, req({ audio }))).body, WORDS);
+  assert.equal(openaiCalls().length, 2);
+  assert.ok(openaiCalls().every((c) => c.headers.Authorization === "Bearer OWN-openai"));
+  assert.deepEqual(state.kinds, ["ai_own"]);
+});
+await test("own-key safety ceiling: 429 own_ai_limit", async () => {
+  reset({ openaiKey: "OWN-openai", ownAiUsed: 1000 });
   const r = await call(recognize, req({ audio }));
-  assert.deepEqual(r.body, { found: true, artist: "Band", title: "Song", trialLeft: 1 });
-  assert.equal(auddCalls()[0].body.get("api_token"), "SHARED-token");
-  assert.equal(state.charged, 1);
+  assert.equal(r.status, 429); assert.equal(r.body.error, "own_ai_limit");
 });
-await test("trial: usage store down fails closed (503), AudD not called", async () => {
-  reset({ usageDown: true });
+await test("usage store down fails closed (503), OpenAI not called", async () => {
+  reset({ ...SUNG, usageDown: true });
   assert.equal((await call(recognize, req({ audio }))).status, 503);
-  assert.equal(auddCalls().length, 0);
+  assert.equal(openaiCalls().length, 0);
 });
-await test("trial: AudD error is not charged and not blamed on the user's key", async () => {
-  reset({ audd: { status: "error", error: { error_code: 900 } } });
-  assert.deepEqual((await call(recognize, req({ audio }))).body, { found: false, error: "audd_error" });
-  assert.equal(state.charged, 0);
+await test("OpenAI failure is not charged", async () => {
+  reset({ ...SUNG, chatFails: true });
+  assert.deepEqual((await call(recognize, req({ audio }))).body, { found: false, via: "words", error: "unavailable" });
+  assert.deepEqual(state.kinds, []);
 });
-await test("GET status: own key, trial left, trial used up", async () => {
-  const get = (r) => ({ ...r, method: "GET", body: undefined });
-  reset({ key: TOKEN }); assert.deepEqual((await call(recognize, get(req()))).body, { own: true, trialLeft: 0 });
-  reset({ used: 0 }); assert.deepEqual((await call(recognize, get(req()))).body, { own: false, trialLeft: 10 });
-  reset({ used: 10 }); assert.deepEqual((await call(recognize, get(req()))).body, { own: false, trialLeft: 0 });
-});
-await test("recognised: artist and title, sent on the user's token", async () => {
-  reset({ key: TOKEN, audd: { status: "success", result: { artist: "Band", title: "Song" } } });
-  const r = await call(recognize, req({ audio, mime: "audio/webm" }));
-  assert.deepEqual(r.body, { found: true, artist: "Band", title: "Song" });
-  assert.equal(auddCalls()[0].body.get("api_token"), TOKEN);
-  assert.ok(auddCalls()[0].body.get("file"));
-});
-await test("no match, and AudD errors", async () => {
-  reset({ key: TOKEN });
-  assert.deepEqual((await call(recognize, req({ audio }))).body, { found: false });
-  reset({ key: TOKEN, audd: { status: "error", error: { error_code: 900 } } });
-  assert.deepEqual((await call(recognize, req({ audio }))).body, { found: false, error: "invalid_key" });
-});
-await test("too large: 413, AudD not called", async () => {
-  reset({ key: TOKEN });
+await test("too large: 413; no audio: 400; OpenAI not called", async () => {
+  reset();
   assert.equal((await call(recognize, req({ audio: "A".repeat(1600000) }))).status, 413);
-  assert.equal(auddCalls().length, 0);
+  assert.equal((await call(recognize, req({}))).status, 400);
+  assert.equal(openaiCalls().length, 0);
 });
-await test("save AudD key: bad token refused, good token saved", async () => {
-  reset({ audd: { status: "error", error: { error_code: 900 } } });
-  let r = await call(keys, req({ op: "set", service: "audd", key: TOKEN }));
-  assert.equal(r.status, 400); assert.equal(state.saved.length, 0);
-  reset({ audd: { status: "error", error: { error_code: 700 } } });
-  r = await call(keys, req({ op: "set", service: "audd", key: TOKEN }));
-  assert.deepEqual(r.body, { ok: true, service: "audd", hasKey: true });
-  assert.deepEqual(state.saved, [{ p_kind: "audd", p_key: TOKEN }]);
+await test("GET status", async () => {
+  reset(); assert.deepEqual((await call(recognize, get())).body, { words: true });
+  reset({ aiUsed: 50 }); assert.deepEqual((await call(recognize, get())).body, { words: false });
+  reset({ aiUsed: 50, openaiKey: "OWN-openai" }); assert.deepEqual((await call(recognize, get())).body, { words: true });
 });
 console.log(`\n${passed} passed`);

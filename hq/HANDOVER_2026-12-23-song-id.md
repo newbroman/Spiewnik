@@ -54,3 +54,48 @@ Draft for Martin (a list item under third parties, plus a paragraph):
 - Shared allowance added (first 3 in total, then changed by Martin to 10 a month) (`api/recognize.js`, `readUsage(..., { allTime: true })` in `api/_supa.js`), with tests. Needs Martin's AudD token as the Cloudflare production secret `AUDD_API_TOKEN`; without it the trial is simply off.
 - Play Data safety: declare Audio shared with a third party (AudD) for this feature.
 - AudD's account is a trial until 5 Jan 2027; after that `AUDD_API_TOKEN` needs a paid plan ($5/month for 1,000) or AudD's educational scheme, or the shared allowance simply stops (the app then asks for an own key).
+
+## Fallback "by the words" (branch `feature/song-id-words`, not live)
+Martin, 23 Dec: still one button. AudD first; if it finds nothing or errors, or can't be used (no own
+key and the month's 10 used, or no shared token), the same clip goes to Whisper and the words to
+`gpt-4o-mini`, which names the song or says none. The result fills the search box as before.
+
+- All server-side in `/api/recognize` (one upload), using `opTranscribe` and `chat` from `api/ai.js`
+  (now exported; behaviour unchanged) and `gateAI` from `api/_aicap.js`.
+- **AI usage**: ONE unit per request for Whisper + chat together (as `/api/ai` counts `findlyrics`),
+  kind `ai`, or `ai_own` on the user's own OpenAI key. Charged only if the step completes; a clip with
+  no words still costs one (Whisper ran); an OpenAI failure costs nothing.
+- AI allowance used up and AudD unusable: 403 `own_key_required` (AudD), as before.
+- `GET /api/recognize` now also answers `words`, so recording is allowed if either way is open.
+- No language hint is given to Whisper (the song may not be in the picked language); the chat model
+  gets the picked language as a hint.
+- No new UI strings. `public/privacy.html` has one added sentence.
+- **Untested**: any real Whisper or model call. How often Whisper reads sung words over music, and how
+  often the model names the right song (or wrongly names one), is unknown.
+- **To check before going live**: the privacy page's OpenAI bullet does not mention song ID, and the
+  Play Data safety form should declare audio shared with OpenAI for this too.
+
+
+## Shazam instead of AudD (branch `feature/song-id-shazam`, not live)
+Martin, 23 Dec 21:30: AudD dropped. Song ID relies on the free Shazam app; "by the words" stays as the second
+option. This supersedes the AudD parts above, including "Martin must do" (no AudD token, no trial, and the
+privacy wording is replaced).
+
+- **Add Song**: "Identify with Shazam" (in the Kotlin app: `market://details?id=com.shazam.android`, with the
+  https Play page if nothing takes it; in a browser: https://www.shazam.com/apps) and a smaller "Recognise by
+  the words", with a one-time notice before the first recording (`localStorage spiewnik.wordsNotice.v1`).
+- **Share-in**: `src/lib/shazamShare.js` turns a share from Shazam into the search text
+  (`scripts/test-shazam-share.mjs`). Order: "<Title> by <Artist>", then "<Title> - <Artist>" (subject or text),
+  then the shazam.com track/song slug, then the text without links.
+- **Server**: `/api/recognize` is by-the-words only. AI allowance used up and no own OpenAI key: 403
+  `own_key_required` (OpenAI). Own-key ceiling: 429 `own_ai_limit`. The `audd` key service is gone.
+- **Also**: Help has an "Identify a song" item; privacy page rewritten for this; strings in all 20 UI languages
+  (Claude's translations, not checked by native speakers). Most of the other Help items exist only in English.
+- **Clean-up, Martin's**: the Cloudflare secret `AUDD_API_TOKEN` is unused and can be deleted. The column from
+  migration 004 (`user_keys.audd_key`) is unused; left in place.
+- **Before going live**: Play Data safety should declare audio shared with OpenAI (not AudD).
+- **Untested**: nothing on a phone. **Shazam's share format is not confirmed**: Martin to paste a real Shazam
+  share. Also unchecked: that Śpiewnik appears in Shazam's share sheet (the app accepts `text/plain` only, so a
+  share sent as an image would not list it), opening Play from the app, and any real Whisper or model call.
+
+- Shazam share format confirmed by Martin (23 Dec, 22:36): `Na dystans by SKUBAS https://www.shazam.com/track/834467707/na-dystans?referrer=share` (text only, "<Title> by <Artist> <link>"); the parser gives "Na dystans SKUBAS". Added as a test.

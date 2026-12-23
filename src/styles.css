@@ -548,3 +548,12 @@ button.icbtn.backbtn{ display:inline-flex; align-items:center; justify-content:c
 .moved-get{ display:block; max-width:340px; margin:0 auto; min-height:50px; line-height:50px; border-radius:12px; background:var(--rose); color:#20140f; font-size:16px; font-weight:700; text-decoration:none; }
 .moved-then{ margin:10px 0 4px; font-size:13px; color:var(--mist); }
 .moved-later{ min-height:40px; padding:0 14px; background:none; border:0; color:var(--mist-dim); font-family:var(--ui); font-size:13px; text-decoration:underline; cursor:pointer; }
+
+/* Identify a song: Shazam, or by the words (Add Song) */
+.shazambtn{ text-align:center; text-decoration:none; box-sizing:border-box; }
+.wordsbtn{ display:block; margin:10px auto 0; background:none; border:1px solid var(--line); color:var(--mist); border-radius:10px; padding:8px 14px; font-family:var(--ui); font-size:12.5px; cursor:pointer; }
+.wordsbtn.on{ background:var(--rose); border-color:var(--rose); color:#20140f; }
+.wordsbtn:disabled{ opacity:.5; cursor:default; }
+.wordsnotice{ width:100%; max-width:420px; max-height:100%; overflow-y:auto; background:var(--night); border:1px solid var(--line); border-radius:18px; padding:20px; color:var(--mist); font-size:14px; line-height:1.55; }
+.wordsnotice h3{ font-family:var(--display); font-size:19px; margin:0 0 8px; color:#f3ede1; }
+.wordsnotice a{ color:var(--rose); }

@@ -16,9 +16,8 @@ const OPENAI_SIGNUP = "https://platform.openai.com/api-keys";
 const YOUTUBE_PROJECT = "https://console.cloud.google.com/projectcreate";
 const YOUTUBE_SIGNUP = "https://console.cloud.google.com/apis/library/youtube.googleapis.com";
 const SPOTIFY_SIGNUP = "https://developer.spotify.com/dashboard";
-const AUDD_SIGNUP = "https://dashboard.audd.io";
 
-// One card for a user's own service key(s): OpenAI, YouTube and AudD take one field,
+// One card for a user's own service key(s): OpenAI and YouTube take one field,
 // Spotify two (client ID and secret). `onSave(values)` gets an array in field
 // order and resolves to true when saved; all-empty removes the key.
 function OwnKeyCard({ title, has, status, what, steps, warn, links, signup, signupLabel, fields, hint, onSave }) {
@@ -224,15 +223,6 @@ export default function Settings({ email, onSignOut, onFeedback, onHelp, usage, 
           signup={SPOTIFY_SIGNUP} signupLabel={t("spotifyGetKey")}
           fields={[t("spotifyIdPaste"), t("spotifySecretPaste")]} hint={t("openaiHint")}
           onSave={([id, secret]) => onSaveOwn("spotify", { id, secret })} />
-
-        <OwnKeyCard
-          title={t("auddKeyH")}
-          has={!!ownKeys.audd}
-          status={<p className={ownKeys.audd ? "setstate ok" : "setstate"}>{ownKeys.audd ? t("auddKeySetOk") : t("auddKeyNone")}</p>}
-          what={t("auddWhat")}
-          signup={AUDD_SIGNUP} signupLabel={t("auddGetKey")}
-          fields={[t("auddPaste")]} hint={t("openaiHint")}
-          onSave={([k]) => onSaveOwn("audd", k)} />
 
         <SupporterCard st={sup} setSt={setSup} />
         <AboutCard sup={sup} />

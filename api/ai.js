@@ -94,9 +94,9 @@ function ownKeyErr(ctx, status, detail) {
 }
 const str = (v) => (v === undefined || v === null ? "" : String(v));
 
-// One chat completion. Marks ctx.spent on success so the handler knows to
+// One chat completion (also used by /api/recognize). Marks ctx.spent on success so the handler knows to
 // charge the user's allowance.
-async function chat(ctx, payload, label, signal) {
+export async function chat(ctx, payload, label, signal) {
   const r = await fetch(CHAT, {
     method: "POST",
     headers: { Authorization: "Bearer " + ctx.KEY, "Content-Type": "application/json" },
@@ -125,8 +125,8 @@ function htmlToText(html) {
     .replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
-// ---- op: transcribe (Whisper) ----------------------------------------------
-async function opTranscribe(ctx, body) {
+// ---- op: transcribe (Whisper; also used by /api/recognize) ----------------
+export async function opTranscribe(ctx, body) {
   const { audio, mime, language } = body || {};
   if (!audio) throw mkErr(400, { error: "No audio." });
   const buf = Buffer.from(audio, "base64");
