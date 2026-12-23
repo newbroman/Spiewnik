@@ -1,7 +1,7 @@
 # Handover 23 Dec 2026: "Identify a song" (branch `feature/song-id`, not live)
 
 Martin, 23 Dec: identify a song playing nearby with the AudD API (https://docs.audd.io), only on the
-user's own AudD token (no shared key, fallback or trial). The result goes into the Add Song search box
+user's own AudD token, after a free trial of 3 identifications per user in total on the shared token `AUDD_API_TOKEN` (Martin, 23 Dec; counted in `public.usage`, kind `audd_trial`, all months added up; fails closed). `GET /api/recognize` says whether the user has a key or tries left, so the app asks for a key before recording when nothing is left. The result goes into the Add Song search box
 and the normal search runs; nothing is added until the user picks.
 
 ## What changed
@@ -47,3 +47,9 @@ Draft for Martin (a list item under third parties, plus a paragraph):
 > The clip can include voices and other sounds near you. The app does not store it or your results;
 > only if you pick a search result is that song added to your library. AudD handles the clip under
 > its own privacy policy. If you would rather not send audio, don't use this feature.
+
+
+## Later the same evening (coordinator)
+- Martin approved the privacy paragraph; it is in `public/privacy.html` on this branch (goes live with the merge), worded for the trial.
+- Trial of 3 added (`api/recognize.js`, `readUsage(..., { allTime: true })` in `api/_supa.js`), with tests. Needs Martin's AudD token as the Cloudflare production secret `AUDD_API_TOKEN`; without it the trial is simply off.
+- Play Data safety: declare Audio shared with a third party (AudD) for this feature.

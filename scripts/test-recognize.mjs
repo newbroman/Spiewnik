@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 
 const state = {};
-const reset = (o = {}) => Object.assign(state, { key: null, audd: { status: "success", result: null }, calls: [], saved: [] }, o);
+const reset = (o = {}) => Object.assign(state, { key: null, audd: { status: "success", result: null }, calls: [], saved: [], used: 0, usageDown: false, charged: 0 }, o);
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
@@ -12,10 +12,16 @@ globalThis.fetch = async (url, init = {}) => {
   if (url.includes("/auth/v1/user")) return json({ id: "user-1" });
   if (url.includes("/rpc/get_user_key")) return json(JSON.parse(init.body).p_kind === "audd" ? state.key : null);
   if (url.includes("/rpc/set_user_key")) { const b = JSON.parse(init.body); state.saved.push(b); return json(!!b.p_key); }
+  if (url.includes("/rest/v1/usage")) {
+    if (state.usageDown) return new Response("down", { status: 500 });
+    // two monthly rows, to check the lifetime total adds them up
+    return json(state.used ? [{ kind: "audd_trial", amount: state.used - 1 }, { kind: "audd_trial", amount: 1 }].filter((r) => r.amount > 0) : []);
+  }
+  if (url.includes("/rpc/consume_usage")) { state.charged += JSON.parse(init.body).p_amount; return json(state.used + state.charged); }
   if (url === "https://api.audd.io/") return json(state.audd);
   throw new Error("unexpected fetch " + url);
 };
-process.env.AUDD_API_TOKEN = "SHARED-token"; // must never be used for a signed-in user
+process.env.AUDD_API_TOKEN = "SHARED-token"; // the free-trial token (3 uses per user, in total)
 
 const recognize = (await import("../api/recognize.js")).default;
 const keys = (await import("../api/keys.js")).default;
@@ -35,11 +41,34 @@ await test("not signed in: 401", async () => {
   reset();
   assert.equal((await call(recognize, req({ audio }, ""))).status, 401);
 });
-await test("no own key: 403 own_key_required, AudD not called", async () => {
-  reset();
+await test("no own key, trial used up: 403 own_key_required, AudD not called", async () => {
+  reset({ used: 3 });
   const r = await call(recognize, req({ audio }));
   assert.equal(r.status, 403); assert.equal(r.body.error, "own_key_required"); assert.equal(r.body.service, "AudD");
   assert.equal(auddCalls().length, 0);
+});
+await test("no own key, trial left: shared token used, one use charged", async () => {
+  reset({ used: 1, audd: { status: "success", result: { artist: "Band", title: "Song" } } });
+  const r = await call(recognize, req({ audio }));
+  assert.deepEqual(r.body, { found: true, artist: "Band", title: "Song", trialLeft: 1 });
+  assert.equal(auddCalls()[0].body.get("api_token"), "SHARED-token");
+  assert.equal(state.charged, 1);
+});
+await test("trial: usage store down fails closed (503), AudD not called", async () => {
+  reset({ usageDown: true });
+  assert.equal((await call(recognize, req({ audio }))).status, 503);
+  assert.equal(auddCalls().length, 0);
+});
+await test("trial: AudD error is not charged and not blamed on the user's key", async () => {
+  reset({ audd: { status: "error", error: { error_code: 900 } } });
+  assert.deepEqual((await call(recognize, req({ audio }))).body, { found: false, error: "audd_error" });
+  assert.equal(state.charged, 0);
+});
+await test("GET status: own key, trial left, trial used up", async () => {
+  const get = (r) => ({ ...r, method: "GET", body: undefined });
+  reset({ key: TOKEN }); assert.deepEqual((await call(recognize, get(req()))).body, { own: true, trialLeft: 0 });
+  reset({ used: 0 }); assert.deepEqual((await call(recognize, get(req()))).body, { own: false, trialLeft: 3 });
+  reset({ used: 3 }); assert.deepEqual((await call(recognize, get(req()))).body, { own: false, trialLeft: 0 });
 });
 await test("recognised: artist and title, sent on the user's token", async () => {
   reset({ key: TOKEN, audd: { status: "success", result: { artist: "Band", title: "Song" } } });

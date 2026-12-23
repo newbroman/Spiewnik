@@ -47,7 +47,8 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 | 2026-12-12 | **Rethink (supersedes 10 Dec money decisions)**: the app is **free with a supporter fee**; rely on users' own keys as much as possible: **own OpenAI key** as well as DeepL; **no song limit**; **own Spotify and YouTube API keys as options**. Wrapper 1.3.0 with Play Billing still needed (for the supporter product) | Martin |
 | 2026-12-12 | Details of the rethink: supporter fee is a **one-off** in-app product (price his); a **smaller free trial** on his OpenAI and DeepL keys for users without their own (caps to be set); the **website stays blocked** outside the Play app; Spotify and YouTube **only with the user's own keys** (no fallback to his; Deezer and iTunes still find songs) | Martin |
 | 2026-12-21 | Retire the old app `app.spiewnik.twa` the way the old Music of the Spheres app was: a "moved" screen on the page the old TWA loads, shown only inside the old app; no Play update | Martin |
-| 2026-12-23 | "Identify a song playing nearby" with AudD, only on the user's own AudD token (no shared key, fallback or trial); the result fills the Add Song search, nothing is added automatically | Martin |
+| 2026-12-23 | "Identify a song playing nearby" with AudD on the user's own AudD token; the result fills the Add Song search, nothing is added automatically | Martin |
+| 2026-12-23 | Song ID: a free trial of **3 identifications per user in total** on his AudD token (Cloudflare secret `AUDD_API_TOKEN`), then own key; privacy paragraph approved | Martin |
 
 - 23 Dec: store listing made searchable and translated (proposal), Martin to choose. `store/listing.json`, sent only by Actions > Store listing (not run).
 

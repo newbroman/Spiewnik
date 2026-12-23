@@ -131,7 +131,8 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
     setTimeout(() => { try { if (mr.state !== "inactive") mr.stop(); } catch {} }, 6000); // short query cap
   }
 
-  // Identify a song playing nearby (AudD, on the user's own token): record up to
+  // Identify a song playing nearby (AudD: the user's own token, or 3 free tries
+  // on the shared one): record up to
   // 10 s, then put "Artist Title" in the box and run the normal search. Nothing
   // is added until the user picks a result.
   async function toggleListen() {
@@ -142,6 +143,15 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
     if (micRef.current || listen) return;
     micRef.current = "listen";
     setListenMsg("");
+    // No own key and no free tries left: say so before recording anything.
+    try {
+      const s = await fetch("/api/recognize", { headers: { ...apiHeaders() } });
+      if (s.ok) {
+        const st = await s.json();
+        if (!st.own && !(st.trialLeft > 0)) { micRef.current = ""; setListenMsg("listenNeedsKey"); return; }
+      }
+    } catch {}
+    if (goneRef.current) { micRef.current = ""; return; }
     let stream, mr;
     // The browser's voice processing is made for speech and spoils music.
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
