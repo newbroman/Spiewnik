@@ -3,6 +3,12 @@ import { LANGS, aiCapHit, langOf, songWordOf } from "../lib/util.js";
 import { apiHeaders } from "../supabase.js";
 import { blobToBase64 } from "../lib/practice.js";
 import BackButton from "./BackButton.jsx";
+import { isNativeApp, openOutside } from "../lib/native.js";
+import { openStore } from "../lib/moved.js";
+import { SHAZAM_MARKET_URL, SHAZAM_PLAY_URL, SHAZAM_WEB_URL } from "../lib/shazamShare.js";
+
+// Set once the "Recognise by the words" notice has been accepted on this device.
+const WORDS_NOTICE_KEY = "spiewnik.wordsNotice.v1";
 import { useT } from "../lib/i18nContext.js";
 
 // ---- Add a song (search, pick, or add manually) ----------------------------
@@ -26,13 +32,14 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
   const [aiMode, setAiMode] = useState(false);    // current results came from AI
   const [openai, setOpenai] = useState(false);     // OPENAI key present → voice + AI offered
   const vMediaRef = useRef(null), vStreamRef = useRef(null), vChunksRef = useRef([]);
-  const [listen, setListen] = useState("");        // identify a song: "" | "rec" | "busy"
+  const [listen, setListen] = useState("");        // recognise by the words: "" | "rec" | "busy"
   const [listenMsg, setListenMsg] = useState("");  // string key of the message to show
+  const [notice, setNotice] = useState(false);     // first-use notice for the above
   const lMediaRef = useRef(null);
   const micRef = useRef("");                       // who holds the microphone: "" | "voice" | "listen"
   const goneRef = useRef(false);
 
-  // Leaving the screen while identifying: stop the microphone, send nothing.
+  // Leaving the screen while listening: stop the microphone, send nothing.
   useEffect(() => {
     goneRef.current = false;
     return () => {
@@ -131,11 +138,21 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
     setTimeout(() => { try { if (mr.state !== "inactive") mr.stop(); } catch {} }, 6000); // short query cap
   }
 
-  // Identify a song playing nearby: record up to 10 s; the server asks AudD
-  // (the user's own token, or 10 a month on the shared one) and, failing that,
-  // tries by the sung words (Whisper + chat model, on the AI allowance). Then
-  // put "Artist Title" in the box and run the normal search. Nothing is added
-  // until the user picks a result.
+  // Recognise a song by its words: record up to 10 s; the server reads the sung
+  // words (Whisper) and a chat model suggests the song, on the AI allowance.
+  // Then put "Artist Title" in the box and run the normal search. Nothing is
+  // added until the user picks a result.
+  function tapWords() {
+    let seen = false;
+    try { seen = localStorage.getItem(WORDS_NOTICE_KEY) === "1"; } catch {}
+    if (listen !== "rec" && !seen) { setNotice(true); return; }
+    toggleListen();
+  }
+  function acceptNotice() {
+    try { localStorage.setItem(WORDS_NOTICE_KEY, "1"); } catch {}
+    setNotice(false);
+    toggleListen();
+  }
   async function toggleListen() {
     if (listen === "rec") {
       try { if (lMediaRef.current && lMediaRef.current.state !== "inactive") lMediaRef.current.stop(); } catch {}
@@ -144,12 +161,12 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
     if (micRef.current || listen) return;
     micRef.current = "listen";
     setListenMsg("");
-    // Neither way open (no AudD, no AI allowance): say so before recording.
+    // AI allowance used up and no own key: say so before recording.
     try {
       const s = await fetch("/api/recognize", { headers: { ...apiHeaders() } });
       if (s.ok) {
         const st = await s.json();
-        if (!st.own && !(st.trialLeft > 0) && !st.words) { micRef.current = ""; setListenMsg("listenNeedsKey"); return; }
+        if (!st.words) { micRef.current = ""; setListenMsg("listenNeedsKey"); return; }
       }
     } catch {}
     if (goneRef.current) { micRef.current = ""; return; }
@@ -181,13 +198,14 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
           method: "POST", headers: { "Content-Type": "application/json", ...apiHeaders() },
           body: JSON.stringify({ audio: b64, mime: type, language }),
         });
+        if (aiCapHit(r, t)) return;
         const j = await r.json();
         if (goneRef.current) return;
         if (j.found) {
           const query = `${j.artist || ""} ${j.title}`.trim();
           setQ(query); primarySearch(query);
         } else if (j.error === "own_key_required") setListenMsg("listenNeedsKey");
-        else if (j.error === "invalid_key") setListenMsg("listenBadKey");
+        else if (j.error === "own_key_invalid" || j.error === "own_key_no_credit") setListenMsg("listenBadKey");
         else setListenMsg("listenNotFound");
       } catch { setListenMsg("listenNotFound"); }
       finally { setListen(""); }
@@ -218,6 +236,15 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
     setCreating(true);
     await onCreate({ language, artist: artist.trim(), album: album.trim(), title: title.trim() });
   }
+  // In the Android app, Play's page for Shazam offers Open or Install.
+  function tapShazam(e) {
+    if (!isNativeApp()) return;                    // a browser just follows the link
+    e.preventDefault();
+    openStore(SHAZAM_MARKET_URL, SHAZAM_PLAY_URL);
+  }
+  function tapPrivacy(e) {
+    if (openOutside(window.location.origin + "/privacy")) e.preventDefault();
+  }
   const webUrl = "https://www.google.com/search?q=" +
     encodeURIComponent(`${q.trim()} ${songWordOf(language)}`.trim());
 
@@ -246,17 +273,35 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
                   {voiceRec ? "⏹" : "🎤"}
                 </button>
               )}
-              <button className={"micbtn" + (listen === "rec" ? " on" : "")} onClick={toggleListen}
-                disabled={voiceRec || listen === "busy"} aria-label={t("identifySong")} title={t("identifySong")}>
-                {listen === "rec" ? "⏹" : listen === "busy" ? "…" : "🎵"}
-              </button>
               <button className="searchbtn" onClick={() => primarySearch()} disabled={busy || aiBusy || !q.trim()}>
                 {busy ? "…" : t("search")}
               </button>
             </div>
             <p className="searchtip">{t("linkTip")}</p>
+            <a className="aibtn shazambtn" href={SHAZAM_WEB_URL} target="_blank" rel="noreferrer" onClick={tapShazam}>
+              {t("identifyShazam")}
+            </a>
+            <p className="searchtip">{t("shazamHint")}</p>
+            <button className={"wordsbtn" + (listen === "rec" ? " on" : "")} onClick={tapWords}
+              disabled={voiceRec || listen === "busy"}>
+              <span aria-hidden="true">{listen === "rec" ? "⏹" : listen === "busy" ? "…" : "🎤🎵"}</span> {t("byWords")}
+            </button>
             {(listen || listenMsg) && (
               <p className="searchtip" role="status">{t(listen === "rec" ? "listening" : listen === "busy" ? "listenWorking" : listenMsg)}</p>
+            )}
+            {notice && (
+              <div className="sheetwrap" role="dialog" aria-modal="true" aria-labelledby="words-title" onClick={() => setNotice(false)}
+                onKeyDown={(e) => e.key === "Escape" && setNotice(false)}>
+                <div className="wordsnotice" onClick={(e) => e.stopPropagation()}>
+                  <h3 id="words-title">{t("wordsNoticeH")}</h3>
+                  <p>{t("wordsNoticeB")}</p>
+                  <p><a href="/privacy" target="_blank" rel="noreferrer" onClick={tapPrivacy}>{t("privacyLink")}</a></p>
+                  <div className="setbtns">
+                    <button className="save" onClick={acceptNotice} autoFocus>{t("wordsStart")}</button>
+                    <button className="cancel" onClick={() => setNotice(false)}>{t("cancel")}</button>
+                  </div>
+                </div>
+              </div>
             )}
             {openai && (
               <>

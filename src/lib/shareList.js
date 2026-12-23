@@ -1,3 +1,5 @@
+import { isShazamUrl } from "./shazamShare.js";
+
 // ---- Shareable song lists (metadata only — never lyrics) --------------------
 // A list travels in the URL as /?list=<base64url JSON [{artist,title,language}]>.
 
@@ -61,7 +63,7 @@ export async function shareUrl(url, title) {
 export function findMediaLink(...parts) {
   for (const p of parts) {
     const m = String(p || "").match(/https?:\/\/[^\s]+/gi) || [];
-    for (const u of m) if (/(spotify\.com|youtu\.be|youtube\.com)/i.test(u)) return u.replace(/[)\].,;!?]+$/, "");
+    for (const u of m) if (!isShazamUrl(u) && /(spotify\.com|youtu\.be|youtube\.com)/i.test(u)) return u.replace(/[)\].,;!?]+$/, "");
   }
   return "";
 }

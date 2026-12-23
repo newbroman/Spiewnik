@@ -22,6 +22,7 @@ import { fetchUsage, setDeeplKey, translateLines } from "./lib/translate.js";
 import { setOwnKey } from "./lib/keys.js";
 import { getCachedLibrary, getCachedProfile, putCachedLibrary, putCachedProfile, putCachedSong } from "./lib/offlineCache.js";
 import { getRecent, isTWA, pushRecent } from "./lib/local.js";
+import { parseShazamShare } from "./lib/shazamShare.js";
 import { PENDING_LIST_KEY, PENDING_SHARE_KEY, decodeList, findMediaLink, listUrl, shareUrl, ssGet, ssSet } from "./lib/shareList.js";
 
 // Views that show one song; their URL carries ?song=<id> so a reload reopens it.
@@ -148,8 +149,10 @@ export default function App() {
     }
     if (u.pathname === "/share") {
       const title = u.searchParams.get("title") || "", text = u.searchParams.get("text") || "", url = u.searchParams.get("url") || "";
-      const link = findMediaLink(url, text, title);
-      const q = link || [title, text].filter(Boolean).join(" ").replace(/\s+/g, " ").trim().slice(0, 200);
+      // A share from the Shazam app becomes a "Title Artist" search.
+      const shazam = parseShazamShare({ title, text, url });
+      const link = shazam == null && findMediaLink(url, text, title);
+      const q = shazam != null ? shazam : link || [title, text].filter(Boolean).join(" ").replace(/\s+/g, " ").trim().slice(0, 200);
       if (q) ssSet(PENDING_SHARE_KEY, q);
     }
     const lp = u.searchParams.get("list");

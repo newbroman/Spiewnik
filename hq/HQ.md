@@ -50,6 +50,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 | 2026-12-23 | "Identify a song playing nearby" with AudD on the user's own AudD token; the result fills the Add Song search, nothing is added automatically | Martin |
 | 2026-12-23 | Song ID: **10 identifications per user per month** on his AudD token (Cloudflare secret `AUDD_API_TOKEN`; changed from 3 in total the same evening, as AudD has no free plan and users won't sign up), own key optional; privacy paragraph approved | Martin |
 | 2026-12-23 | Song ID: AudD first, then automatic fallback by the words (Whisper + chat model) on the AI allowance | Martin |
+| 2026-12-23 | Song ID: drop AudD; rely on the free Shazam app (open it from Add Song, share the result into Śpiewnik); keep recognition by the words (OpenAI) as the second option | Martin |
 
 - 23 Dec: store listing made searchable and translated (proposal), Martin to choose. `store/listing.json`, sent only by Actions > Store listing (not run).
 

@@ -63,10 +63,10 @@
     <li><strong>DeepL</strong> (or Google Cloud Translation) — the text of a line you choose to
     translate.</li>
     <li><strong>OpenAI</strong> — used for the optional smart features: a short <em>voice
-    recording</em> when you use pronunciation practice, voice search, or "Identify a song" when AudD
-    can't recognise it (transcribed with Whisper),
+    recording</em> when you use pronunciation practice, voice search, or "Recognise by the words"
+    when identifying a song (transcribed with Whisper),
     and <em>text</em> for AI song suggestions, emoji illustration, tidying pasted lyrics, and
-    pulling the lyric out of a web page you point it at, and the words heard in a song you ask it to identify. These are processed to return a result
+    pulling the lyric out of a web page you point it at, and the words heard in a song you ask it to recognise by its words. These are processed to return a result
     and are not stored by OpenAI for training.</li>
     <li><strong>iTunes (Apple) and Deezer</strong> — your search text, to find songs to add; an
     artist's name, to browse their albums; and a song's title and artist, to find a matching
@@ -80,8 +80,6 @@
     video's title.</li>
     <li><strong>Google Play</strong> — if you choose to support the app with the one-off
     supporter purchase in the Android app (see below).</li>
-    <li><strong>AudD</strong> — only when you tap "Identify a song": a recording of up to about 10
-    seconds is sent to AudD to recognise the music (see below).</li>
     <li><strong>lyrics.ovh and public lyrics pages</strong> — a song's title and artist for an
     automatic lyric lookup; and, when you ask the app to find or extract lyrics, it fetches the
     relevant web page to read the lyric from it.</li>
@@ -97,13 +95,14 @@
   not send audio, simply don't use voice search or the speaking score.</p>
 
   <h2>Identify a song</h2>
-  <p>When you tap "Identify a song", the app records up to 10 seconds from your microphone and sends
-  the clip through our server to AudD (audd.io), using our AudD account (up to 10 times a month), or your own
-  AudD account if you add one in Settings. The clip can include voices and other sounds near you. The app does not store it or your
-  results; only if you pick a search result is that song added to your library. To apply the monthly
-  limit, the app keeps only the number of times you have used it. AudD handles the clip under its own privacy
-  policy. If AudD can't recognise the song or your monthly AudD allowance is used, the clip may instead
-  be sent to OpenAI's Whisper to read the sung words, and the words to OpenAI to suggest which song it is. If you would rather not send audio, don't use this feature.</p>
+  <p>Śpiewnik can open the Shazam app for you; Shazam identifies the song under its own privacy
+  policy and only the song details you choose to share come back to Śpiewnik. If you use
+  “Recognise by the words” instead, the app records up to 10 seconds from your microphone and sends
+  the clip through our server to OpenAI, whose Whisper service reads the sung words; the words are
+  then sent to OpenAI to suggest which song it is. The clip can include voices and other sounds near
+  you. The app does not store the clip, the words or the result; only if you pick a search result is
+  that song added to your library. If you would rather not send audio, use Shazam or don't use this
+  feature.</p>
 
   <h2>The supporter purchase</h2>
   <p>The app is free. In the Android app you can choose to make a one-off supporter payment

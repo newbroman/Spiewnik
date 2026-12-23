@@ -4,7 +4,7 @@ import { useT } from "../lib/i18nContext.js";
 
 export default function Help({ onBack, onReplayTour }) {
   const t = useT();
-  const items = ["HowItWorks", "Add", "Lyrics", "Translate", "Read", "Immersive", "Play", "Practice", "Copyright", "Downloads"];
+  const items = ["HowItWorks", "Add", "Identify", "Lyrics", "Translate", "Read", "Immersive", "Play", "Practice", "Copyright", "Downloads"];
   return (
     <>
       <div className="rbar">

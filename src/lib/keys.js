@@ -2,7 +2,7 @@ import { apiHeaders } from "../supabase.js";
 
 // ---- Client side of /api/keys: users' own service keys ----------------------
 // Save (or, with "", remove) the user's own key for a service: "openai",
-// "youtube" or "audd" take a string; "spotify" takes { id, secret }. The server checks
+// or "youtube" take a string; "spotify" takes { id, secret }. The server checks
 // the key with the service first and never sends it back.
 // Resolves to { ok:true, hasKey } or { ok:false, error }.
 export async function setOwnKey(service, key) {

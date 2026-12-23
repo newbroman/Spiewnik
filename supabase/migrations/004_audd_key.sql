@@ -1,6 +1,10 @@
 -- ============================================================================
 --  004_audd_key.sql
 --
+--  UNUSED SINCE 23 Dec 2026: Martin dropped AudD the same day (song ID uses the
+--  Shazam app instead), so nothing reads or writes user_keys.audd_key any more.
+--  Already applied; harmless, left as it is.
+--
 --  The user's own AudD API token, for "Identify a song" (Martin, 23 Dec 2026:
 --  it runs only on the user's own token). Adds user_keys.audd_key and the kind
 --  'audd' to get_user_key / set_user_key / user_key_status. The function bodies

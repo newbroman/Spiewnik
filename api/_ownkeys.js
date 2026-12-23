@@ -1,5 +1,5 @@
 // ============================================================================
-//  Users' own YouTube, Spotify and AudD keys for the media endpoints.
+//  Users' own YouTube and Spotify keys for the media endpoints.
 //
 //  Martin, 12 Dec 2026: YouTube and Spotify run ONLY on a user's own keys, with
 //  no fallback to the shared ones (Deezer and iTunes still find songs). Keys are
@@ -15,16 +15,15 @@ import { rpc } from "./_supa.js";
 
 // Who is calling and which media keys they have. Resolves to
 //   { ok: false }                                  not signed in
-//   { ok: true, youtube, spotifyId, spotifySecret, audd } (each a string or null)
+//   { ok: true, youtube, spotifyId, spotifySecret } (each a string or null)
 // A failed key lookup counts as "no key": the feature just stays off.
-export async function mediaKeys(req, { youtube = false, spotify = false, audd = false } = {}) {
+export async function mediaKeys(req, { youtube = false, spotify = false } = {}) {
   if (passphraseOk(req)) {
     return {
       ok: true,
       youtube: youtube ? process.env.YOUTUBE_API_KEY || null : null,
       spotifyId: spotify ? process.env.SPOTIFY_CLIENT_ID || null : null,
       spotifySecret: spotify ? process.env.SPOTIFY_CLIENT_SECRET || null : null,
-      audd: audd ? process.env.AUDD_API_TOKEN || null : null,
     };
   }
   const user = await getUser(req);
@@ -32,13 +31,12 @@ export async function mediaKeys(req, { youtube = false, spotify = false, audd = 
   const get = (kind) => rpc(user, "get_user_key", { p_kind: kind })
     .then((k) => (typeof k === "string" && k.trim() ? k.trim() : null))
     .catch((e) => { console.log("mediaKeys: lookup failed", kind, e && e.message); return null; });
-  const [yt, sid, ssec, au] = await Promise.all([
+  const [yt, sid, ssec] = await Promise.all([
     youtube ? get("youtube") : null,
     spotify ? get("spotify_id") : null,
     spotify ? get("spotify_secret") : null,
-    audd ? get("audd") : null,
   ]);
-  return { ok: true, youtube: yt, spotifyId: sid && ssec ? sid : null, spotifySecret: sid && ssec ? ssec : null, audd: au };
+  return { ok: true, youtube: yt, spotifyId: sid && ssec ? sid : null, spotifySecret: sid && ssec ? ssec : null };
 }
 
 // Spotify app token (Client Credentials), cached per client id.

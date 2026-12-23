@@ -75,3 +75,25 @@ key and the month's 10 used, or no shared token), the same clip goes to Whisper 
 - **To check before going live**: the privacy page's OpenAI bullet does not mention song ID, and the
   Play Data safety form should declare audio shared with OpenAI for this too.
 
+
+## Shazam instead of AudD (branch `feature/song-id-shazam`, not live)
+Martin, 23 Dec 21:30: AudD dropped. Song ID relies on the free Shazam app; "by the words" stays as the second
+option. This supersedes the AudD parts above, including "Martin must do" (no AudD token, no trial, and the
+privacy wording is replaced).
+
+- **Add Song**: "Identify with Shazam" (in the Kotlin app: `market://details?id=com.shazam.android`, with the
+  https Play page if nothing takes it; in a browser: https://www.shazam.com/apps) and a smaller "Recognise by
+  the words", with a one-time notice before the first recording (`localStorage spiewnik.wordsNotice.v1`).
+- **Share-in**: `src/lib/shazamShare.js` turns a share from Shazam into the search text
+  (`scripts/test-shazam-share.mjs`). Order: "<Title> by <Artist>", then "<Title> - <Artist>" (subject or text),
+  then the shazam.com track/song slug, then the text without links.
+- **Server**: `/api/recognize` is by-the-words only. AI allowance used up and no own OpenAI key: 403
+  `own_key_required` (OpenAI). Own-key ceiling: 429 `own_ai_limit`. The `audd` key service is gone.
+- **Also**: Help has an "Identify a song" item; privacy page rewritten for this; strings in all 20 UI languages
+  (Claude's translations, not checked by native speakers). Most of the other Help items exist only in English.
+- **Clean-up, Martin's**: the Cloudflare secret `AUDD_API_TOKEN` is unused and can be deleted. The column from
+  migration 004 (`user_keys.audd_key`) is unused; left in place.
+- **Before going live**: Play Data safety should declare audio shared with OpenAI (not AudD).
+- **Untested**: nothing on a phone. **Shazam's share format is not confirmed**: Martin to paste a real Shazam
+  share. Also unchecked: that Śpiewnik appears in Shazam's share sheet (the app accepts `text/plain` only, so a
+  share sent as an image would not list it), opening Play from the app, and any real Whisper or model call.
