@@ -48,6 +48,8 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 | 2026-12-12 | Details of the rethink: supporter fee is a **one-off** in-app product (price his); a **smaller free trial** on his OpenAI and DeepL keys for users without their own (caps to be set); the **website stays blocked** outside the Play app; Spotify and YouTube **only with the user's own keys** (no fallback to his; Deezer and iTunes still find songs) | Martin |
 | 2026-12-21 | Retire the old app `app.spiewnik.twa` the way the old Music of the Spheres app was: a "moved" screen on the page the old TWA loads, shown only inside the old app; no Play update | Martin |
 
+- 23 Dec: store listing made searchable and translated (proposal), Martin to choose. `store/listing.json`, sent only by Actions > Store listing (not run).
+
 ## Waiting for Martin (12 Dec)
 - Sign-in details for Google's reviewers on the new app (blocks Target audience).
 - OK to start the content-rating questionnaire (accepts IARC's terms).

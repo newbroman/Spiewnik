@@ -1,0 +1,23 @@
+# Uploads the store listing (store/listing.json: title, short and full text in every language) to Google Play.
+# Start it by hand only: Actions > Store listing > Run workflow. Nothing goes to Google Play without Martin's
+# go-ahead. One Play edit per run (tools/play_listing.py): a failed run commits nothing.
+# Secret: PLAY_SERVICE_ACCOUNT_JSON. Shares the "release" concurrency group so it never overlaps a release edit.
+name: Store listing
+on:
+  workflow_dispatch:
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  listing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Upload the store listing
+        env:
+          PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          [ -n "$PLAY_KEY" ] || { echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not set"; exit 1; }
+          pip install --quiet google-auth requests
+          python3 tools/play_listing.py uk.newbroman.spiewnik store/listing.json
