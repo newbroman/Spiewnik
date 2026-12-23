@@ -1,5 +1,6 @@
 // Checks for the Shazam share parser: node scripts/test-shazam-share.mjs.
-// The share texts are guesses at Shazam's format, not captured from the app.
+// The first test is a real share from the Shazam app (Martin's phone, 23 Dec 2026);
+// the others are guesses at variants of Shazam's format.
 import assert from "node:assert/strict";
 import { parseShazamShare as parse, isShazamUrl } from "../src/lib/shazamShare.js";
 import { findMediaLink } from "../src/lib/shareList.js";
@@ -8,6 +9,9 @@ const TRACK = "https://www.shazam.com/track/552406075/blinding-lights";
 let passed = 0;
 const test = (name, fn) => { try { fn(); passed++; console.log("ok  -", name); } catch (e) { console.error("FAIL -", name); throw e; } };
 
+test("real share from the Shazam app (23 Dec 2026)", () => {
+  assert.equal(parse({ text: "Na dystans by SKUBAS https://www.shazam.com/track/834467707/na-dystans?referrer=share" }), "Na dystans SKUBAS");
+});
 test("English sentence", () => {
   assert.equal(parse({ text: `I used Shazam to discover Blinding Lights by The Weeknd. ${TRACK}` }), "Blinding Lights The Weeknd");
   assert.equal(parse({ text: "I just used Shazam to find Stand by Me by Ben E. King. https://shz.am/t123" }), "Stand by Me Ben E. King");

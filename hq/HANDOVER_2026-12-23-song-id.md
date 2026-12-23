@@ -97,3 +97,5 @@ privacy wording is replaced).
 - **Untested**: nothing on a phone. **Shazam's share format is not confirmed**: Martin to paste a real Shazam
   share. Also unchecked: that Śpiewnik appears in Shazam's share sheet (the app accepts `text/plain` only, so a
   share sent as an image would not list it), opening Play from the app, and any real Whisper or model call.
+
+- Shazam share format confirmed by Martin (23 Dec, 22:36): `Na dystans by SKUBAS https://www.shazam.com/track/834467707/na-dystans?referrer=share` (text only, "<Title> by <Artist> <link>"); the parser gives "Na dystans SKUBAS". Added as a test.
