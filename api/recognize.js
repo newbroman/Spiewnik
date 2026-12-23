@@ -3,10 +3,10 @@
 //
 //  Sends a short recording to AudD (https://docs.audd.io) on the USER'S OWN
 //  token (saved in Settings through /api/keys; Martin, 23 Dec 2026). Users
-//  without their own token get a free trial of TRIAL_LIMIT identifications in
-//  total (not per month) on the shared token AUDD_API_TOKEN (Martin, 23 Dec
-//  2026: "2 or 3 to test the feature"), counted in public.usage under kind
-//  "audd_trial" and charged only after AudD answers. If the counter can't be
+//  without their own token get TRIAL_LIMIT identifications a month (UTC) on the
+//  shared token AUDD_API_TOKEN (Martin, 23 Dec 2026: 10 a month per user, no
+//  sign-up needed), counted in public.usage under kind "audd_trial" and
+//  charged only after AudD answers. If the counter can't be
 //  read the trial fails CLOSED. Neither the audio nor any token is logged or
 //  stored here.
 //
@@ -26,7 +26,7 @@ import { ALLOW_HEADERS, getUser, passphraseOk } from "./_auth.js";
 import { mediaKeys, NEED_KEY } from "./_ownkeys.js";
 import { readUsage, consumeUsage } from "./_supa.js";
 
-export const TRIAL_LIMIT = 3;
+export const TRIAL_LIMIT = 10;   // per user per month
 export const KIND_AUDD_TRIAL = "audd_trial";
 
 // Which token to use: the user's own, else the shared one while trial lasts.
@@ -41,7 +41,7 @@ async function pickToken(req) {
   const user = await getUser(req);
   if (!user) return { status: 401 };
   let used;
-  try { used = (await readUsage(user, KIND_AUDD_TRIAL, { allTime: true }))[KIND_AUDD_TRIAL] || 0; }
+  try { used = (await readUsage(user, KIND_AUDD_TRIAL))[KIND_AUDD_TRIAL] || 0; }
   catch { return { status: 503, trialLeft: 0 }; }
   const left = Math.max(0, TRIAL_LIMIT - used);
   if (!left) return { status: 403, trialLeft: 0 };

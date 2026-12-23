@@ -1,7 +1,7 @@
 # Handover 23 Dec 2026: "Identify a song" (branch `feature/song-id`, not live)
 
 Martin, 23 Dec: identify a song playing nearby with the AudD API (https://docs.audd.io), only on the
-user's own AudD token, after a free trial of 3 identifications per user in total on the shared token `AUDD_API_TOKEN` (Martin, 23 Dec; counted in `public.usage`, kind `audd_trial`, all months added up; fails closed). `GET /api/recognize` says whether the user has a key or tries left, so the app asks for a key before recording when nothing is left. The result goes into the Add Song search box
+user's own AudD token, or 10 identifications per user per month on the shared token `AUDD_API_TOKEN` (Martin, 23 Dec; counted in `public.usage`, kind `audd_trial`, this month; fails closed). `GET /api/recognize` says whether the user has a key or tries left, so the app asks for a key before recording when nothing is left. The result goes into the Add Song search box
 and the normal search runs; nothing is added until the user picks.
 
 ## What changed
@@ -51,5 +51,6 @@ Draft for Martin (a list item under third parties, plus a paragraph):
 
 ## Later the same evening (coordinator)
 - Martin approved the privacy paragraph; it is in `public/privacy.html` on this branch (goes live with the merge), worded for the trial.
-- Trial of 3 added (`api/recognize.js`, `readUsage(..., { allTime: true })` in `api/_supa.js`), with tests. Needs Martin's AudD token as the Cloudflare production secret `AUDD_API_TOKEN`; without it the trial is simply off.
+- Shared allowance added (first 3 in total, then changed by Martin to 10 a month) (`api/recognize.js`, `readUsage(..., { allTime: true })` in `api/_supa.js`), with tests. Needs Martin's AudD token as the Cloudflare production secret `AUDD_API_TOKEN`; without it the trial is simply off.
 - Play Data safety: declare Audio shared with a third party (AudD) for this feature.
+- AudD's account is a trial until 5 Jan 2027; after that `AUDD_API_TOKEN` needs a paid plan ($5/month for 1,000) or AudD's educational scheme, or the shared allowance simply stops (the app then asks for an own key).

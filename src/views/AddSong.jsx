@@ -131,7 +131,7 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
     setTimeout(() => { try { if (mr.state !== "inactive") mr.stop(); } catch {} }, 6000); // short query cap
   }
 
-  // Identify a song playing nearby (AudD: the user's own token, or 3 free tries
+  // Identify a song playing nearby (AudD: the user's own token, or 10 a month
   // on the shared one): record up to
   // 10 s, then put "Artist Title" in the box and run the normal search. Nothing
   // is added until the user picks a result.

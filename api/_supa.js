@@ -49,14 +49,13 @@ export async function rpc(user, fn, args) {
   return txt ? JSON.parse(txt) : null;
 }
 
-// Read this month's counters for the given kinds -> { [kind]: amount }
-// (or, with { allTime: true }, each kind's total over all months).
+// Read this month's counters for the given kinds -> { [kind]: amount }.
 // Missing rows count as 0. Throws if the usage table can't be read (e.g. the
 // migration hasn't been applied) so quota checks fail closed.
-export async function readUsage(user, kinds, { allTime = false } = {}) {
+export async function readUsage(user, kinds) {
   const list = Array.isArray(kinds) ? kinds : [kinds];
   const filter = list.length === 1 ? `kind=eq.${encodeURIComponent(list[0])}` : `kind=in.(${list.map(encodeURIComponent).join(",")})`;
-  const url = `${SUPABASE_URL}/rest/v1/usage?select=kind,amount&user_id=eq.${encodeURIComponent(user.id)}&${filter}${allTime ? "" : `&month=eq.${curMonth()}`}`;
+  const url = `${SUPABASE_URL}/rest/v1/usage?select=kind,amount&user_id=eq.${encodeURIComponent(user.id)}&${filter}&month=eq.${curMonth()}`;
   let r;
   try {
     r = await fetch(url, { headers: headers(user, { Accept: "application/json" }) });
@@ -67,8 +66,7 @@ export async function readUsage(user, kinds, { allTime = false } = {}) {
   const rows = await r.json();
   const out = {};
   for (const k of list) out[k] = 0;
-  // allTime: every month's row for a kind is added up (a lifetime total).
-  for (const row of Array.isArray(rows) ? rows : []) out[row.kind] = (allTime ? out[row.kind] : 0) + (Number(row.amount) || 0);
+  for (const row of Array.isArray(rows) ? rows : []) out[row.kind] = Number(row.amount) || 0;
   return out;
 }
 
