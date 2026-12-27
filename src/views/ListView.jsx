@@ -149,8 +149,8 @@ export default function ListView({ songs, loading, email, recent = [], offline, 
         )}
         {!loading && songs.length > 0 && (
           <div className="libsearch">
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchLibraryPh")} />
-            {query && <button className="libsearchx" onClick={() => setQuery("")} aria-label={t("keep")}>✕</button>}
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchLibraryPh")} aria-label={t("searchLibraryPh")} />
+            {query && <button className="libsearchx" onClick={() => setQuery("")} aria-label={t("close")}>✕</button>}
           </div>
         )}
         {loading ? (

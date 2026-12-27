@@ -326,19 +326,19 @@ export default function Editor({ song, provider, setProvider, hasOwnKey, onSaveK
           </div>
         )}
         <div className="meta3">
-          <div><label>{t("title")}</label><input value={title} onChange={(e) => { setTitle(e.target.value); setTitleEn(""); }} /></div>
-          <div><label>{t("artist")}</label><input value={artist} onChange={(e) => setArtist(e.target.value)} /></div>
-          <div><label>{t("album")} <span className="opt">{t("optional")}</span></label><input value={album} onChange={(e) => { setAlbum(e.target.value); setAlbumEn(""); }} /></div>
-          <div><label>{t("language")}</label>
-            <select value={language} onChange={(e) => setLanguage(e.target.value)}>
+          <div><label htmlFor="ed-title">{t("title")}</label><input id="ed-title" value={title} onChange={(e) => { setTitle(e.target.value); setTitleEn(""); }} /></div>
+          <div><label htmlFor="ed-artist">{t("artist")}</label><input id="ed-artist" value={artist} onChange={(e) => setArtist(e.target.value)} /></div>
+          <div><label htmlFor="ed-album">{t("album")} <span className="opt">{t("optional")}</span></label><input id="ed-album" value={album} onChange={(e) => { setAlbum(e.target.value); setAlbumEn(""); }} /></div>
+          <div><label htmlFor="ed-language">{t("language")}</label>
+            <select id="ed-language" value={language} onChange={(e) => setLanguage(e.target.value)}>
               {LANGS.map((l) => <option key={l.name} value={l.name}>{l.name}</option>)}
             </select>
           </div>
         </div>
         <div className="cols">
           <div>
-            <label>{language} <span className="opt">{t("pasteWhole")}</span></label>
-            <textarea value={pl} onChange={(e) => onLyricsChange(e.target.value)} onPaste={onPasteLyrics} placeholder={fetching ? (fetchStage || t("fetching")) : t(aiOk ? "lyricBoxPh" : "lyricBoxPhPlain")} />
+            <label htmlFor="ed-lyrics">{language} <span className="opt">{t("pasteWhole")}</span></label>
+            <textarea id="ed-lyrics" value={pl} onChange={(e) => onLyricsChange(e.target.value)} onPaste={onPasteLyrics} placeholder={fetching ? (fetchStage || t("fetching")) : t(aiOk ? "lyricBoxPh" : "lyricBoxPhPlain")} />
             {pl.trim() && src && (src.kind !== "web" || srcHost) && (
               <p className="lyrprov">
                 {src.kind === "lookup" && t("srcLookup")}
@@ -388,8 +388,8 @@ export default function Editor({ song, provider, setProvider, hasOwnKey, onSaveK
             </div>
           </div>
           <div>
-            <label>{targetLang || "English"} <span className="opt">{t("autoOrType")}</span></label>
-            <textarea className="en" value={en} onChange={(e) => setEn(normLines(e.target.value))} placeholder={pl.trim() && !en.trim() ? t("translatePrompt") : t("autoOrType")} />
+            <label htmlFor="ed-translation">{targetLang || "English"} <span className="opt">{t("autoOrType")}</span></label>
+            <textarea id="ed-translation" className="en" value={en} onChange={(e) => setEn(normLines(e.target.value))} placeholder={pl.trim() && !en.trim() ? t("translatePrompt") : t("autoOrType")} />
             <div className="trrow">
               <button className={"tr" + (pl.trim() && !en.trim() && !busy ? " cta" : "")} onClick={autoTranslate} disabled={busy}>{busy ? t("translating") : t("autoTranslate")}</button>
               <select value={provider} onChange={(e) => setProvider(e.target.value)} aria-label={t("providerLabel")}>
@@ -408,7 +408,7 @@ export default function Editor({ song, provider, setProvider, hasOwnKey, onSaveK
             <a className="findbtn" href="https://www.deepl.com/pro-api" target="_blank" rel="noreferrer">{t("getKeyFree")}</a>
             <div className="upsellrow">
               <div className="pwfield" style={{ flex: 1 }}>
-                <input type={showKeyInput ? "text" : "password"} value={keyInput} placeholder={t("pasteKey")} onChange={(e) => setKeyInput(e.target.value)}
+                <input type={showKeyInput ? "text" : "password"} value={keyInput} placeholder={t("pasteKey")} aria-label={t("pasteKey")} onChange={(e) => setKeyInput(e.target.value)}
                   autoCapitalize="off" autoCorrect="off" spellCheck={false} />
                 <button type="button" className="pweye" onClick={() => setShowKeyInput((v) => !v)} aria-label={showKeyInput ? t("hide") : t("show")}>{showKeyInput ? t("hide") : t("show")}</button>
               </div>

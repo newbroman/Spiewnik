@@ -38,7 +38,7 @@ export default function Feedback({ email, onBack, onSent }) {
       <div className="editor">
         <div className="setcard">
           <p className="setstate">{t("feedbackIntro")}</p>
-          <textarea className="fbarea" value={msg} rows={6} placeholder={t("feedbackPlaceholder")}
+          <textarea className="fbarea" value={msg} rows={6} placeholder={t("feedbackPlaceholder")} aria-label={t("feedback")}
             onChange={(e) => setMsg(e.target.value)} />
           {err && <p className="setstate" style={{ color: "var(--rose)" }}>{t("feedbackErr")}</p>}
           <div className="setbtns">
