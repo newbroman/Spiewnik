@@ -256,17 +256,17 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
       </div>
       <div className="editor">
         <div className="addlang">
-          <label>{t("songLang")}</label>
-          <select value={language} onChange={(e) => setLanguage(e.target.value)}>
+          <label htmlFor="add-language">{t("songLang")}</label>
+          <select id="add-language" value={language} onChange={(e) => setLanguage(e.target.value)}>
             {LANGS.map((l) => <option key={l.name} value={l.name}>{l.name}</option>)}
           </select>
         </div>
 
         {!manual ? (
           <>
-            <label className="searchlabel">{t("searchHdr")}</label>
+            <label className="searchlabel" htmlFor="add-search">{t("searchHdr")}</label>
             <div className="searchrow">
-              <input value={q} autoFocus={!initialQuery} placeholder={t("searchPh")}
+              <input id="add-search" value={q} autoFocus={!initialQuery} placeholder={t("searchPh")}
                 onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && primarySearch()} />
               {openai && (
                 <button className={"micbtn" + (voiceRec ? " on" : "")} onClick={toggleVoice} disabled={!!listen} aria-label={t("voiceSearch")} title={t("voiceSearch")}>
@@ -340,12 +340,12 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
         ) : (
           <>
             <div className="addform">
-              <div><label>{t("artist")}</label>
-                <input value={artist} placeholder={t("artistPh")} onChange={(e) => setArtist(e.target.value)} /></div>
-              <div><label>{t("album")} <span className="opt">{t("optional")}</span></label>
-                <input value={album} placeholder={t("album")} onChange={(e) => setAlbum(e.target.value)} /></div>
-              <div><label>{t("title")}</label>
-                <input value={title} autoFocus placeholder={t("title")} onChange={(e) => setTitle(e.target.value)}
+              <div><label htmlFor="add-artist">{t("artist")}</label>
+                <input id="add-artist" value={artist} placeholder={t("artistPh")} onChange={(e) => setArtist(e.target.value)} /></div>
+              <div><label htmlFor="add-album">{t("album")} <span className="opt">{t("optional")}</span></label>
+                <input id="add-album" value={album} placeholder={t("album")} onChange={(e) => setAlbum(e.target.value)} /></div>
+              <div><label htmlFor="add-title">{t("title")}</label>
+                <input id="add-title" value={title} autoFocus placeholder={t("title")} onChange={(e) => setTitle(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && createManual()} /></div>
             </div>
             <div className="actions">

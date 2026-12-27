@@ -159,9 +159,9 @@ export default function Settings({ email, onSignOut, onFeedback, onHelp, usage, 
       </div>
       <div className="editor">
         <div className="setcard" style={{ marginBottom: 16 }}>
-          <h3>{t("translateInto")}</h3>
+          <h3 id="set-language">{t("translateInto")}</h3>
           <p className="setstate">{t("translateIntoBody")}</p>
-          <select value={targetLang || "English"} onChange={(e) => onSaveTarget(e.target.value)}>
+          <select aria-labelledby="set-language" value={targetLang || "English"} onChange={(e) => onSaveTarget(e.target.value)}>
             {LANGS.map((l) => <option key={l.name} value={l.name}>{l.name}</option>)}
           </select>
         </div>
@@ -183,7 +183,7 @@ export default function Settings({ email, onSignOut, onFeedback, onHelp, usage, 
             <a className="findbtn" href={DEEPL_SIGNUP} target="_blank" rel="noreferrer">{t("getKeyFree")}</a>
           </div>
           <div className="pwfield">
-            <input type={showKey ? "text" : "password"} value={key} placeholder={hasOwnKey ? t("enterNewKey") : t("pasteApiKey")}
+            <input type={showKey ? "text" : "password"} value={key} placeholder={hasOwnKey ? t("enterNewKey") : t("pasteApiKey")} aria-label={t("pasteApiKey")}
               autoCapitalize="off" autoCorrect="off" spellCheck={false}
               onChange={(e) => setKey(e.target.value)} onKeyDown={(e) => e.key === "Enter" && save()} />
             <button type="button" className="pweye" onClick={() => setShowKey((v) => !v)} aria-label={showKey ? t("hide") : t("show")}>{showKey ? t("hide") : t("show")}</button>

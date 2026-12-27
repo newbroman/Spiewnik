@@ -70,6 +70,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 - Data safety: a look at the audio answers in the Play Console.
 - From about 5 Jan 2027: his go to pause the old app's closed testing.
 - Optional: delete the unused Cloudflare secret `AUDD_API_TOKEN`; revoke the old OpenAI key "Śpiewnik".
+- Design audit: contrast, field names, tap areas (`hq/HANDOVER_2026-12-27_accessibility.md`): his go to merge.
 
 ## Session register
 | Date | Session | Where | Purpose | Status |

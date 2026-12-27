@@ -132,11 +132,11 @@ export default function Auth({ initialMode = "signin", notice = "", onDemo }) {
           </>
         )}
 
-        <input type="email" value={email} placeholder={t("email")} autoComplete="email"
+        <input type="email" value={email} placeholder={t("email")} aria-label={t("email")} autoComplete="email"
           onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
         {mode !== "reset" && (
           <div className="pwwrap">
-            <input type={showPw ? "text" : "password"} value={pw} placeholder={t("password")}
+            <input type={showPw ? "text" : "password"} value={pw} placeholder={t("password")} aria-label={t("password")}
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
               onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
             <button type="button" className="pweye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? t("hide") : t("show")}>{showPw ? t("hide") : t("show")}</button>
@@ -195,7 +195,7 @@ export function SetNewPassword({ onDone }) {
         <h2 className="authsubh">{t("newPwH")}</h2>
         <p>{t("newPwBody")}</p>
         <div className="pwwrap">
-          <input type={showPw ? "text" : "password"} value={pw} placeholder={t("newPwPh")} autoComplete="new-password" autoFocus
+          <input type={showPw ? "text" : "password"} value={pw} placeholder={t("newPwPh")} aria-label={t("newPwPh")} autoComplete="new-password" autoFocus
             onChange={(e) => setPw(e.target.value)} />
           <button type="button" className="pweye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? t("hide") : t("show")}>{showPw ? t("hide") : t("show")}</button>
         </div>

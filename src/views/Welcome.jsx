@@ -17,7 +17,7 @@ export default function Welcome({ onPick }) {
         <div className="eyebrow">{tp("wEyebrow")}</div>
         <h1>{tp("wTitle")}</h1>
         <p>{tp("wBody")}</p>
-        <select className="welcomesel" value={lang} onChange={(e) => setLang(e.target.value)}>
+        <select className="welcomesel" aria-label={tp("translateInto")} value={lang} onChange={(e) => setLang(e.target.value)}>
           {LANGS.map((l) => <option key={l.name} value={l.name}>{l.name}</option>)}
         </select>
         <button onClick={go} disabled={busy}>{busy ? "…" : tp("cont")}</button>
