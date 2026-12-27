@@ -11,7 +11,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 - Stage E (website only inside the Play app) is **dropped**: Martin, 27 Dec, "Leave it open". The website stays open to everyone; the unused code is on `claude/sharp-pascal-s3owhn`.
 - Sharing from Shazam fills in the search box (Martin, 27 Dec).
 - Untested on a phone: recognising by the words, the "moved" notice in the old app, the version line.
-- Not recorded as done: checking that the Play Data safety form covers the song clip sent to OpenAI.
+- Play Data safety, audio answers: checked 27 Dec, they cover the song clip sent to OpenAI (collected, not shared, processed ephemerally, optional, app functionality). No change needed.
 - Baseline gaps (`BASELINE_CHECK.md` in the coordinator's repo, 24 Dec): it read the 2.0.0 source on `main`, so its "no inset handling" is wrong for 2.0.3. The Help version line is since done. Still open: one supporter product instead of three tiers, missing languages (bg, cy, nn, vi), no release workflow, no R8, Sign in with Google not in the privacy policy, no light theme.
 
 **State on 12 Dec 2026**: source `fa87b9f` (+ this note) on `main`; website https://spiewnik-72w.pages.dev (Cloudflare Pages, deploys on push to `main`); old https://spiewnik-seven.vercel.app redirects there. New Play app `uk.newbroman.spiewnik`: internal testing, version code 1 (1.2.0) since 10 Dec; listing and 4 declarations unfinished. Old Play app `app.spiewnik.twa`: closed testing, to be retired. No Play products yet.
@@ -67,7 +67,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 - 23 Dec: store listing made searchable and translated (proposal), approved without the full-songs line and sent 23 Dec (Actions > Store listing).
 
 ## Waiting for Martin (27 Dec)
-- Data safety: a look at the audio answers in the Play Console.
+- Reload fix (`hq/HANDOVER_2026-12-27_reload-song.md`): his go to merge.
 - From about 5 Jan 2027: his go to pause the old app's closed testing.
 - Optional: delete the unused Cloudflare secret `AUDD_API_TOKEN`; revoke the old OpenAI key "Śpiewnik".
 - Design audit: contrast, field names, tap areas (`hq/HANDOVER_2026-12-27_accessibility.md`): his go to merge.
