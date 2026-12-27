@@ -1,6 +1,6 @@
 # Handover: design audit, contrast, names and tap areas (27 Dec 2026)
 
-Branch `fix/audit-accessibility`, from `main` at `a6ca121`, separate from the reload fix (PR 11). Not live until Martin says merge.
+Branch `fix/audit-accessibility`, from `main` at `a6ca121`, separate from the reload fix (PR 11). Merged as PR 12 on Martin's yes, 27 Dec: live.
 
 ## What changed
 - **Contrast**: `--mist-dim` `#7c8698` → `#96a0b1` (at least 4.5:1 on all three night colours), and placeholders use it. On the paper sheet, the translation (`--ink-soft` `#73707f` → `#686574`), column headings and hints (→ `#6f6557`).
