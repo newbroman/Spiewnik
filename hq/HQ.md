@@ -8,8 +8,9 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 - Website: `main` `a709fc8`, live. Song ID by Shazam share or by the words, "moved" notice for the old app, version line in Help.
 - Google Play (Console read by the coordinator, 27 Dec): `uk.newbroman.spiewnik` **2.0.3 (6)** in production (178 countries), open and internal testing. Old `app.spiewnik.twa`: closed testing only, to be paused from about 5 Jan 2027 on Martin's go.
 - Android source: `android-native/` is the source of 2.0.3 (6), brought over on 27 Dec from `claude/sharp-pascal-s3owhn`; until then `main` held 2.0.0 (3). The next Play upload needs code 7 or higher.
-- Not live: stage E (website only inside the Play app), still only on `claude/sharp-pascal-s3owhn` and written before the later website changes.
-- Untested on a phone: sharing from Shazam into the app (after PR 8), recognising by the words, the "moved" notice in the old app, the version line.
+- Stage E (website only inside the Play app) is **dropped**: Martin, 27 Dec, "Leave it open". The website stays open to everyone; the unused code is on `claude/sharp-pascal-s3owhn`.
+- Sharing from Shazam fills in the search box (Martin, 27 Dec).
+- Untested on a phone: recognising by the words, the "moved" notice in the old app, the version line.
 - Not recorded as done: checking that the Play Data safety form covers the song clip sent to OpenAI.
 - Baseline gaps (`BASELINE_CHECK.md` in the coordinator's repo, 24 Dec): it read the 2.0.0 source on `main`, so its "no inset handling" is wrong for 2.0.3. The Help version line is since done. Still open: one supporter product instead of three tiers, missing languages (bg, cy, nn, vi), no release workflow, no R8, Sign in with Google not in the privacy policy, no light theme.
 
@@ -61,12 +62,11 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 | 2026-12-23 | Song ID: **10 identifications per user per month** on his AudD token (Cloudflare secret `AUDD_API_TOKEN`; changed from 3 in total the same evening, as AudD has no free plan and users won't sign up), own key optional; privacy paragraph approved | Martin |
 | 2026-12-23 | Song ID: AudD first, then automatic fallback by the words (Whisper + chat model) on the AI allowance | Martin |
 | 2026-12-23 | Song ID: drop AudD; rely on the free Shazam app (open it from Add Song, share the result into Śpiewnik); keep recognition by the words (OpenAI) as the second option | Martin |
+| 2026-12-27 | The website **stays open** outside the Play app (supersedes "Block the website" of 10 and 12 Dec) | Martin |
 
 - 23 Dec: store listing made searchable and translated (proposal), approved without the full-songs line and sent 23 Dec (Actions > Store listing).
 
 ## Waiting for Martin (27 Dec)
-- Stage E: still wanted, now that the app is in production?
-- Phone check: share a song from Shazam into Śpiewnik.
 - Data safety: a look at the audio answers in the Play Console.
 - From about 5 Jan 2027: his go to pause the old app's closed testing.
 - Optional: delete the unused Cloudflare secret `AUDD_API_TOKEN`; revoke the old OpenAI key "Śpiewnik".
