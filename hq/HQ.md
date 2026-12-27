@@ -6,7 +6,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 
 **State on 27 Dec 2026** (the dated paragraphs below are history):
 - Website: `main` `a709fc8`, live. Song ID by Shazam share or by the words, "moved" notice for the old app, version line in Help.
-- Google Play (Console read by the coordinator, 27 Dec): `uk.newbroman.spiewnik` **2.0.3 (6)** in production (178 countries), open and internal testing. Old `app.spiewnik.twa`: closed testing only, to be paused from about 5 Jan 2027 on Martin's go.
+- Google Play (Console read by the coordinator, 27 Dec): `uk.newbroman.spiewnik` **2.0.3 (6)** in production (178 countries), open and internal testing. Old `app.spiewnik.twa`: closed testing only, **to be retired and gets no more updates** (Martin, 27 Dec); its testing is to be paused from about 5 Jan 2027 on his go.
 - Android source: `android-native/` is the source of 2.0.3 (6), brought over on 27 Dec from `claude/sharp-pascal-s3owhn`; until then `main` held 2.0.0 (3). The next Play upload needs code 7 or higher.
 - Stage E (website only inside the Play app) is **dropped**: Martin, 27 Dec, "Leave it open". The website stays open to everyone; the unused code is on `claude/sharp-pascal-s3owhn`.
 - Sharing from Shazam fills in the search box (Martin, 27 Dec).
@@ -29,6 +29,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 - **Limits** (shared keys): translation trial 15,000 characters per user per month (`TRIAL_CHARS`); AI 50 uses per user per month (`AI_LIMIT`). An own DeepL key removes the translation cap; an own OpenAI key has a safety ceiling of 1,000 a month.
 
 ## Rules for every session
+- **Releases go only to `uk.newbroman.spiewnik`.** Never send a build, listing or release to `app.spiewnik.twa` (Martin, 27 Dec). Checked 27 Dec: `android-native/` and the one Play workflow (Store listing) name only the new package, and no workflow uploads builds. The old app opens the same website, so site updates still show in it, under the "moved" card.
 - Design, scientific, legal and money decisions are Martin's: ask him. Factual corrections to records: make them and report.
 - Nothing to Google Play and no user-visible change without Martin's go-ahead in that session (a push to `main` is live within a minute).
 - No passwords, keys or signing details in the repo, docs or chat; say where they are kept. The keystore and its password are Martin's alone.
@@ -63,6 +64,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 | 2026-12-23 | Song ID: AudD first, then automatic fallback by the words (Whisper + chat model) on the AI allowance | Martin |
 | 2026-12-23 | Song ID: drop AudD; rely on the free Shazam app (open it from Add Song, share the result into Śpiewnik); keep recognition by the words (OpenAI) as the second option | Martin |
 | 2026-12-27 | The website **stays open** outside the Play app (supersedes "Block the website" of 10 and 12 Dec) | Martin |
+| 2026-12-27 | The old app `app.spiewnik.twa` is to be retired: no further updates go to it. The correct app is `uk.newbroman.spiewnik` | Martin |
 
 - 23 Dec: store listing made searchable and translated (proposal), approved without the full-songs line and sent 23 Dec (Actions > Store listing).
 
