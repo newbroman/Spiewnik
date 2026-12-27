@@ -1,6 +1,7 @@
 # Śpiewnik: source repo
 
-Śpiewnik is run by the **Hollingham Apps coordinator** (from 12 Dec 2026): https://claude.ai/code/session_0121bgnF35cFNyj9ZFQ27Qea
+Śpiewnik is run by the thread "Lead Śpiewnik" in Martin's Claude project (from 27 Dec 2026): https://claude.ai/code/project/chan_01U9hkahu2oTTscT8CAhg2aQ
+This repo is public: nothing private goes in it.
 Its records for all of Martin's Play apps are in the private repo `newbroman/hollingham-apps-hq`. A change to Śpiewnik's versions, tracks or waiting list goes on that board as well as in `hq/HQ.md`.
 
 ## At the start of every session
