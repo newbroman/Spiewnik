@@ -301,14 +301,18 @@ export default function App() {
     go("reader", { id });
   }
 
-  // Deep link (?song=<id>) once the library is in.
+  // Deep link (?song=<id>), also a reload with a song open: open it as soon as
+  // the song is in, from the saved copy or the server. `loading` can't decide
+  // this: it is still false in the render where the session first arrives.
   useEffect(() => {
     const id = deepSongRef.current;
-    if (!id || loading || !session) return;
-    deepSongRef.current = null;
-    if (songs.some((s) => s.id === id)) openSong(id);
+    if (!id || !session) return;
+    if (navRef.current.view !== "list") { deepSongRef.current = null; return; }  // already gone elsewhere
+    const found = songs.some((s) => s.id === id);
+    if (found || serverLoaded.current) deepSongRef.current = null;               // the server's list is final
+    if (found) openSong(id);
     // eslint-disable-next-line
-  }, [loading, session, songs]);
+  }, [session, songs, view]);
 
   // A link shared into the app (PWA share target) → Add a song, prefilled.
   useEffect(() => {
