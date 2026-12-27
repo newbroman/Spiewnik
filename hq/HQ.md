@@ -10,6 +10,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 - Android source: `android-native/` is the source of 2.0.3 (6), brought over on 27 Dec from `claude/sharp-pascal-s3owhn`; until then `main` held 2.0.0 (3). The next Play upload needs code 7 or higher.
 - Stage E (website only inside the Play app) is **dropped**: Martin, 27 Dec, "Leave it open". The website stays open to everyone; the unused code is on `claude/sharp-pascal-s3owhn`.
 - Sharing from Shazam fills in the search box (Martin, 27 Dec).
+- Reloading with a song open reopens the song: merged on Martin's yes, live 27 Dec (PR 11, `hq/HANDOVER_2026-12-27_reload-song.md`).
 - Untested on a phone: recognising by the words, the "moved" notice in the old app, the version line.
 - Play Data safety, audio answers: checked 27 Dec, they cover the song clip sent to OpenAI (collected, not shared, processed ephemerally, optional, app functionality). No change needed.
 - Baseline gaps (`BASELINE_CHECK.md` in the coordinator's repo, 24 Dec): it read the 2.0.0 source on `main`, so its "no inset handling" is wrong for 2.0.3. The Help version line is since done. Still open: one supporter product instead of three tiers, missing languages (bg, cy, nn, vi), no release workflow, no R8, Sign in with Google not in the privacy policy, no light theme.
@@ -67,7 +68,6 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 - 23 Dec: store listing made searchable and translated (proposal), approved without the full-songs line and sent 23 Dec (Actions > Store listing).
 
 ## Waiting for Martin (27 Dec)
-- Reload fix (`hq/HANDOVER_2026-12-27_reload-song.md`): his go to merge.
 - From about 5 Jan 2027: his go to pause the old app's closed testing.
 - Optional: delete the unused Cloudflare secret `AUDD_API_TOKEN`; revoke the old OpenAI key "Śpiewnik".
 - Design audit: contrast, field names, tap areas (`hq/HANDOVER_2026-12-27_accessibility.md`): his go to merge.
