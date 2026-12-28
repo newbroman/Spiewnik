@@ -1,6 +1,6 @@
 # Handover: Spotify links that wouldn't open (28 Dec 2026)
 
-Branch `fix/spotify-links`. Not live until Martin says merge.
+Live since 28 Dec 2026: PR 15, merged on Martin's yes (`b0874f5`).
 
 ## Why
 Martin shared a single (Spotify shares singles as album links) and Śpiewnik wouldn't open it. Every Spotify link needed the user's own Spotify app; without one, nothing opened. The extra parts after "?" were not the problem. Whether Martin's account has a Spotify app saved was not checked.
