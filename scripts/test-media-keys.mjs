@@ -86,9 +86,9 @@ await test("search with Spotify app: Spotify included", async () => {
   await call(search, req({ q: "band song 2" }));
   assert.ok(state.calls.some((c) => c.url.startsWith("https://api.spotify.com/v1/search")));
 });
-await test("pasted Spotify link without own app: own_key_required", async () => {
+await test("pasted Spotify playlist without own app: own_key_required", async () => {
   reset();
-  const r = await call(resolve, req({ url: "https://open.spotify.com/track/abc123" }));
+  const r = await call(resolve, req({ url: "https://open.spotify.com/playlist/abc123" }));
   assert.equal(r.body.error, "own_key_required"); assert.deepEqual(r.body.results, []);
 });
 await test("pasted Spotify link with own app: resolved", async () => {

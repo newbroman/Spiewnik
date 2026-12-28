@@ -3,10 +3,14 @@
 //
 //  Turns a pasted Spotify or YouTube link into a song the user can add,
 //  returning the same shape as /api/search so the picker can reuse it.
-//  Spotify and YouTube run on the USER'S OWN keys (Martin, 12 Dec 2026):
-//    - Spotify track URL    -> one track        } need the user's own Spotify
-//    - Spotify album URL    -> its tracks       } app; without it:
-//    - Spotify playlist URL -> its tracks (50)  } { results: [], error: "own_key_required" }
+//  Spotify's API and YouTube's run on the USER'S OWN keys (Martin, 12 Dec 2026):
+//    - Spotify track URL    -> one track        } with the user's own Spotify app;
+//    - Spotify album URL    -> its tracks       } without it (or if it fails), from
+//      (a single is shared as an album)         } the public page and Deezer
+//    - Spotify artist URL   -> songs            } (_spotifylink.js)
+//    - Spotify playlist URL -> its tracks (50), own app only; without it:
+//                              { results: [], error: "own_key_required" }
+//      (short links, spotify.link and spoti.fi, are followed first)
 //    - YouTube URL          -> videos.list snippet on the user's own YouTube key;
 //                              without one, YouTube's keyless oEmbed (title and
 //                              channel). Best-effort "Artist - Title" parse.
@@ -21,6 +25,7 @@
 
 import { ALLOW_HEADERS } from "./_auth.js";
 import { mediaKeys, spotifyToken as tokenFor } from "./_ownkeys.js";
+import { albumTracks, dzGet, expandShort, fold, isShortSpotify, parseSpotify, songsWithoutKey } from "./_spotifylink.js";
 
 
 // The caller's own Spotify app token, or null (mk from mediaKeys()).
@@ -70,18 +75,6 @@ async function fromSpotifyAlbum(id, mk) {
 }
 
 // ---- Discover on Deezer (no key) -------------------------------------------
-const DIACRITICS = new RegExp("[\\u0300-\\u036f]", "g");
-// Compare names ignoring case and diacritics (ś→s, ł→l, ó→o …).
-const fold = (s) => (s || "").normalize("NFD").replace(DIACRITICS, "")
-  .replace(/ł/g, "l").replace(/Ł/g, "L").toLowerCase().replace(/\s+/g, " ").trim();
-
-async function dzGet(path) {
-  const r = await fetch("https://api.deezer.com" + path);
-  if (!r.ok) return null;
-  const j = await r.json().catch(() => null);
-  return j && !j.error ? j : null;
-}
-
 // An artist NAME -> their albums, EPs and singles (the artist that really
 // matches the name, not just the first hit).
 export async function artistAlbums(name) {
@@ -99,27 +92,17 @@ export async function artistAlbums(name) {
     .filter((a) => { const k = a.name.toLowerCase(); if (!a.name || seen.has(k)) return false; seen.add(k); return true; });
 }
 
-// A Deezer album id -> its tracks.
-export async function albumTracks(id) {
-  if (!/^\d{1,15}$/.test(id)) return [];
-  const a = await dzGet(`/album/${id}`);
-  if (!a) return [];
-  const album = a.title || "", year = (a.release_date || "").slice(0, 4);
-  return ((a.tracks && a.tracks.data) || [])
-    .map((t) => ({ title: t.title || "", artist: (t.artist && t.artist.name) || (a.artist && a.artist.name) || "", album, year }))
-    .filter((x) => x.title);
-}
-
-// A Spotify playlist link -> its tracks (first 50).
+// A Spotify playlist link -> its tracks (first 50). Spotify replaced /tracks with
+// /items, and each entry's "track" with "item", in February 2026.
 async function fromSpotifyPlaylist(id, mk) {
   const token = await spotifyToken(mk);
   if (!token) return [];
-  const r = await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks?limit=50`, { headers: { Authorization: "Bearer " + token } });
+  const r = await fetch(`https://api.spotify.com/v1/playlists/${id}/items?limit=50`, { headers: { Authorization: "Bearer " + token } });
   if (!r.ok) return [];
   const j = await r.json();
   return (j.items || [])
     .map((it) => {
-      const t = it.track || {};
+      const t = it.item || it.track || {};
       return { title: t.name || "", artist: (t.artists || []).map((x) => x.name).filter(Boolean).join(", "), album: t.album?.name || "", year: (t.album?.release_date || "").slice(0, 4) };
     })
     .filter((x) => x.title);
@@ -145,18 +128,6 @@ async function fromYouTube(id, mk) {
   return { title, artist: artist || o.author_name || "", album: "", year: "" };
 }
 
-function spotifyTrackId(url) {
-  const m = url.match(/open\.spotify\.com\/track\/([A-Za-z0-9]+)/) || url.match(/spotify:track:([A-Za-z0-9]+)/);
-  return m ? m[1] : null;
-}
-function spotifyAlbumId(url) {
-  const m = url.match(/open\.spotify\.com\/album\/([A-Za-z0-9]+)/) || url.match(/spotify:album:([A-Za-z0-9]+)/);
-  return m ? m[1] : null;
-}
-function spotifyPlaylistId(url) {
-  const m = url.match(/open\.spotify\.com\/playlist\/([A-Za-z0-9]+)/) || url.match(/spotify:playlist:([A-Za-z0-9]+)/);
-  return m ? m[1] : null;
-}
 function youtubeId(url) {
   const m =
     url.match(/[?&]v=([A-Za-z0-9_-]{6,})/) ||
@@ -172,8 +143,8 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(204).end();
   res.setHeader("Cache-Control", "private, no-store");
 
-  const url = (req.query.url || "").toString().trim();
-  const isSpotify = /spotify/i.test(url);
+  let url = (req.query.url || "").toString().trim();
+  const isSpotify = isShortSpotify(url) || !!parseSpotify(url);
   const mk = await mediaKeys(req, { spotify: isSpotify, youtube: !isSpotify && !!url });
   if (!mk.ok) return res.status(401).json({ error: "Unauthorized" });
 
@@ -190,19 +161,19 @@ export default async function handler(req, res) {
   if (!url) return res.status(200).json({ results: [] });
 
   try {
-    const sid = spotifyTrackId(url);
-    const albumId = sid ? null : spotifyAlbumId(url);
-    const playlistId = sid || albumId ? null : spotifyPlaylistId(url);
-    const yid = sid || albumId || playlistId ? null : youtubeId(url);
+    if (isShortSpotify(url)) url = await expandShort(url);
+    const sp = parseSpotify(url);
+    const yid = sp ? null : youtubeId(url);
 
-    if ((sid || albumId || playlistId) && !mk.spotifyId) {
-      return res.status(200).json({ results: [], error: "own_key_required", service: "Spotify" });
-    }
     let results = [];
-    if (sid) { const one = await fromSpotify(sid, mk); results = one && one.title ? [one] : []; }
-    else if (albumId) results = await fromSpotifyAlbum(albumId, mk);
-    else if (playlistId) results = await fromSpotifyPlaylist(playlistId, mk);
-    else if (yid) { const one = await fromYouTube(yid, mk); results = one && one.title ? [one] : []; }
+    if (sp && sp.kind === "playlist") {
+      if (!mk.spotifyId) return res.status(200).json({ results: [], error: "own_key_required", service: "Spotify" });
+      results = await fromSpotifyPlaylist(sp.id, mk);
+    } else if (sp) {
+      if (mk.spotifyId && sp.kind === "track") { const one = await fromSpotify(sp.id, mk).catch(() => null); results = one && one.title ? [one] : []; }
+      else if (mk.spotifyId && sp.kind === "album") results = await fromSpotifyAlbum(sp.id, mk).catch(() => []);
+      if (!results.length) results = await songsWithoutKey(sp);
+    } else if (yid) { const one = await fromYouTube(yid, mk); results = one && one.title ? [one] : []; }
     else return res.status(200).json({ results: [], error: "unsupported" });
 
     return res.status(200).json({ results });

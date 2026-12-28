@@ -31,8 +31,9 @@ async function fromSpotify(q, mk) {
   if (!mk.spotifyId) return [];
   const token = await spotifyToken(mk.spotifyId, mk.spotifySecret);
   if (!token) return [];
+  // Spotify allows at most 10 since February 2026; more is refused.
   const r = await fetch(
-    `https://api.spotify.com/v1/search?type=track&limit=25&q=${encodeURIComponent(q)}`,
+    `https://api.spotify.com/v1/search?type=track&limit=10&q=${encodeURIComponent(q)}`,
     { headers: { Authorization: "Bearer " + token } }
   );
   if (!r.ok) return [];
