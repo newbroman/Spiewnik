@@ -58,12 +58,13 @@ export async function shareUrl(url, title) {
   } catch { return "failed"; }
 }
 
-// A Spotify / YouTube link inside shared text (Android share often puts the URL
-// in `text`, sometimes with a caption around it).
+// A Spotify / YouTube link inside shared or pasted text (Android share often puts
+// the URL in `text`, sometimes with a caption around it).
+const MEDIA_LINK = /^https?:\/\/(?:[\w-]+\.)*(?:spotify\.com|spotify\.link|spotify\.app\.link|spoti\.fi|youtu\.be|youtube\.com)(?:[/?#]|$)/i;
 export function findMediaLink(...parts) {
   for (const p of parts) {
-    const m = String(p || "").match(/https?:\/\/[^\s]+/gi) || [];
-    for (const u of m) if (!isShazamUrl(u) && /(spotify\.com|youtu\.be|youtube\.com)/i.test(u)) return u.replace(/[)\].,;!?]+$/, "");
+    const m = String(p || "").match(/https?:\/\/[^\s]+|\bspotify:(?:track|album|playlist|artist):[A-Za-z0-9]+/gi) || [];
+    for (const u of m) if (!isShazamUrl(u) && (MEDIA_LINK.test(u) || /^spotify:/i.test(u))) return u.replace(/[)\].,;!?]+$/, "");
   }
   return "";
 }

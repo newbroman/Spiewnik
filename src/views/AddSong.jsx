@@ -5,6 +5,7 @@ import { blobToBase64 } from "../lib/practice.js";
 import BackButton from "./BackButton.jsx";
 import { isNativeApp, openOutside } from "../lib/native.js";
 import { openStore } from "../lib/moved.js";
+import { findMediaLink } from "../lib/shareList.js";
 import { SHAZAM_MARKET_URL, SHAZAM_PLAY_URL, SHAZAM_WEB_URL } from "../lib/shazamShare.js";
 
 // Set once the "Recognise by the words" notice has been accepted on this device.
@@ -19,7 +20,7 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
   const [language, setLanguage] = useState("Polish");
   const [q, setQ] = useState(initialQuery);
   const [results, setResults] = useState([]);
-  const [needKey, setNeedKey] = useState("");    // "Spotify" when a pasted link needs the user's own app
+  const [needKey, setNeedKey] = useState("");    // "Spotify" when a pasted playlist needs the user's own app
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -60,9 +61,9 @@ export default function AddSong({ onBack, onCreate, initialQuery = "" }) {
   async function runSearch(query) {
     const my = ++seqRef.current;
     // A pasted Spotify/YouTube link goes to the resolver; anything else is a catalogue search.
-    const isLink = /^https?:\/\/\S+$/i.test(query) && /(spotify\.com|youtu\.be|youtube\.com)/i.test(query);
-    const endpoint = isLink
-      ? `/api/resolve?url=${encodeURIComponent(query)}`
+    const link = findMediaLink(query);
+    const endpoint = link
+      ? `/api/resolve?url=${encodeURIComponent(link)}`
       : `/api/search?q=${encodeURIComponent(query)}`;
     setBusy(true); setSearched(true); setAiMode(false);
     try {
