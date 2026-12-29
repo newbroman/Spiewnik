@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { SPLIT_RE, aiCapHit, langOf } from "../lib/util.js";
 import { apiHeaders } from "../supabase.js";
 import { blobToBase64, grade } from "../lib/practice.js";
+import { say, stopSaying } from "../lib/speech.js";
 import { useT } from "../lib/i18nContext.js";
 import BackButton from "./BackButton.jsx";
 import Cloze from "./Cloze.jsx";
@@ -13,6 +14,7 @@ export default function Practice({ song, onBack }) {
   const tr = useT();
   const bcp = langOf(song.language).bcp;
   const lang2 = (bcp || "pl").slice(0, 2);
+  const sayRef = useRef(0);
   const lines = React.useMemo(() => {
     const pl = (song.pl || "").split(SPLIT_RE);
     const en = (song.en || "").split(SPLIT_RE);
@@ -28,6 +30,7 @@ export default function Practice({ song, onBack }) {
   const [processing, setProcessing] = useState(false); // awaiting Whisper transcript
   const [recUrl, setRecUrl] = useState(null);
   const [recording, setRecording] = useState(false);  // browser-mode separate self-recording
+  const [sayErr, setSayErr] = useState(null);         // why Listen made no sound: an i18n key
   const [showEn, setShowEn] = useState(false);
   const [engine, setEngine] = useState(null);         // "whisper" | "browser" | "none" | null (checking)
   const recRef = useRef(null), mediaRef = useRef(null), streamRef = useRef(null), chunksRef = useRef([]);
@@ -54,11 +57,11 @@ export default function Practice({ song, onBack }) {
     try { streamRef.current?.getTracks().forEach((trk) => trk.stop()); } catch {}
   };
 
-  useEffect(() => () => { stopAll(); try { window.speechSynthesis?.cancel(); } catch {} }, []);
+  useEffect(() => () => { stopAll(); stopSaying(); }, []);
 
   const setTab = (v) => {
     if (v === tab) return;
-    stopAll(); setCountdown(null); setListening(false); setReady(false); setRecording(false); setProcessing(false);
+    stopAll(); stopSaying(); sayRef.current++; setSayErr(null); setCountdown(null); setListening(false); setReady(false); setRecording(false); setProcessing(false);
     setTabRaw(v); try { localStorage.setItem(PRAC_TAB_KEY, v); } catch {}
   };
   const tabs = (
@@ -78,15 +81,13 @@ export default function Practice({ song, onBack }) {
     </>
   );
 
+  // Only the newest tap may show or clear the message.
   const speak = (rate = 0.75) => {
-    try {
-      const synth = window.speechSynthesis; synth.cancel();
-      const u = new SpeechSynthesisUtterance(line.pl);
-      u.lang = bcp; u.rate = rate;
-      const v = synth.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith(lang2));
-      if (v) u.voice = v;
-      synth.speak(u);
-    } catch {}
+    const n = ++sayRef.current;
+    say(line.pl, bcp || "pl-PL", rate).then(
+      () => { if (n === sayRef.current) setSayErr(null); },
+      (e) => { if (n === sayRef.current) setSayErr(e.message); },
+    );
   };
   // Single tap = normal; a quick second tap re-plays at half speed.
   const onListen = () => {
@@ -218,6 +219,7 @@ export default function Practice({ song, onBack }) {
   const playBack = () => { if (recUrl) { try { const a = new Audio(recUrl); a.play(); } catch {} } };
   const go = (d) => {
     stopAll(); setCountdown(null); setListening(false); setReady(false); setRecording(false); setProcessing(false);
+    stopSaying(); sayRef.current++; setSayErr(null);
     setHeard(""); setScore(null); setShowEn(false); clearRec();
     setIdx((i) => Math.min(lines.length - 1, Math.max(0, i + d)));
   };
@@ -268,6 +270,7 @@ export default function Practice({ song, onBack }) {
           )}
         </div>
         <p className="prachint">{tr("slowHint")}</p>
+        <p className="pracnote" role="status" hidden={!sayErr}>{sayErr ? tr(sayErr) : ""}</p>
         {(recUrl || engine === "browser") && (
           <div className="pracbtns">
             {engine === "browser" && (

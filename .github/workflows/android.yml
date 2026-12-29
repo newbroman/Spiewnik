@@ -1,0 +1,33 @@
+# Tests and builds the Android app (android-native/). Nothing is signed and nothing goes to Google Play from here.
+name: Android build
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["android-native/**", ".github/workflows/android.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - name: Test, lint and build
+        working-directory: android-native
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:bundleRelease
+      - if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as E
+          for f in glob.glob("android-native/app/build/test-results/**/*.xml", recursive=True):
+              for c in E.parse(f).iter("testcase"):
+                  for x in c.findall("failure"): print("FAILED", c.get("classname"), c.get("name"), (x.text or "")[:1500])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spiewnik-unsigned-bundle
+          path: android-native/app/build/outputs/bundle/release/app-release.aab

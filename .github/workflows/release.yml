@@ -1,0 +1,110 @@
+# Builds, tests, signs and publishes the Śpiewnik app (uk.newbroman.spiewnik) to Google Play, or promotes a build already there.
+# Same pattern as Music of the Spheres and Gaia Lab. Started by hand only: Actions > Release > Run workflow.
+# Nothing goes to Google Play without Martin's go-ahead. The old app (app.spiewnik.twa) is never touched.
+#
+# Secrets (Settings > Secrets and variables > Actions), set by Martin:
+#   UPLOAD_KEYSTORE_B64        the upload keystore, base64
+#   UPLOAD_KEYSTORE_PASS       its password
+#   UPLOAD_KEY_PASS            only if the key inside has a different password
+#   PLAY_SERVICE_ACCOUNT_JSON  the Play service account (already set, for the store listing)
+#
+# promote_from: move the build already on that track to `track`; nothing is built, because Play refuses a version code twice.
+# The version is the default in android-native/app/build.gradle.kts. Release notes: store/whatsnew (at most 500 characters each).
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: Play track (internal; alpha is Closed testing; beta is Open testing; production)
+        type: choice
+        default: internal
+        options: [internal, alpha, beta, production]
+      promote_from:
+        description: Promote the build already on this track instead of building a new one (none builds)
+        type: choice
+        default: none
+        options: [none, internal, alpha, beta, production]
+      publish:
+        description: Publish to Play (untick to stop at a signed bundle)
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: inputs.promote_from == 'none'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - name: Check the secrets, version and release notes
+        id: v
+        env:
+          KS_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.UPLOAD_KEYSTORE_PASS }}
+        run: |
+          [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] || { echo "::error::UPLOAD_KEYSTORE_B64 or UPLOAD_KEYSTORE_PASS is not set"; exit 1; }
+          f=android-native/app/build.gradle.kts
+          code=$(sed -n 's/.*findProperty("vc").*"\([0-9]*\)").*/\1/p' $f); name=$(sed -n 's/.*findProperty("vn").*"\([0-9.]*\)".*/\1/p' $f)
+          [ -n "$code" ] && [ -n "$name" ] || { echo "::error::could not read the version from $f"; exit 1; }
+          for n in store/whatsnew/*; do [ "$(wc -m < "$n")" -le 500 ] || { echo "::error::$n is over 500 characters"; exit 1; }; done
+          echo "name=$name" >> "$GITHUB_OUTPUT"; echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Śpiewnik $name ($code) to ${{ inputs.track }}, publish: ${{ inputs.publish }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Test, lint and build
+        working-directory: android-native
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:bundleRelease
+      - name: Sign with the upload key
+        id: sign
+        env:
+          KS_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.UPLOAD_KEYSTORE_PASS }}
+          KEY_PASS: ${{ secrets.UPLOAD_KEY_PASS || secrets.UPLOAD_KEYSTORE_PASS }}
+        run: |
+          umask 077
+          ks="$RUNNER_TEMP/upload.keystore"; trap 'rm -f "$ks"' EXIT
+          printf '%s' "$KS_B64" | base64 -d > "$ks"
+          alias=$(keytool -list -keystore "$ks" -storepass:env KS_PASS | sed -n 's/^\([^,]*\),.*PrivateKeyEntry.*/\1/p')
+          [ "$(printf '%s\n' "$alias" | grep -c .)" = 1 ] || { echo "::error::expected one key in the keystore, and its password to be right"; exit 1; }
+          out="$RUNNER_TEMP/spiewnik-${{ steps.v.outputs.name }}-signed.aab"
+          cp android-native/app/build/outputs/bundle/release/app-release.aab "$out"
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore "$ks" -storepass:env KS_PASS -keypass:env KEY_PASS "$out" "$alias" > /dev/null
+          jarsigner -verify "$out" | grep -q "jar verified" || { echo "::error::the bundle is not signed"; exit 1; }
+          echo "aab=$out" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spiewnik-${{ steps.v.outputs.name }}-signed
+          path: ${{ steps.sign.outputs.aab }}
+          retention-days: 30
+      - name: Publish to Google Play
+        if: inputs.publish
+        # r0adkll/upload-google-play v1.1.5, pinned to its commit because it is handed the Play key (as in the other apps)
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: uk.newbroman.spiewnik
+          releaseFiles: ${{ steps.sign.outputs.aab }}
+          track: ${{ inputs.track }}
+          status: completed
+          releaseName: ${{ steps.v.outputs.name }} (${{ steps.v.outputs.code }})
+          whatsNewDirectory: store/whatsnew
+  promote:
+    if: inputs.promote_from != 'none' && inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Promote on Google Play
+        env:
+          PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          [ -n "$PLAY_KEY" ] || { echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not set"; exit 1; }
+          [ "${{ inputs.promote_from }}" != "${{ inputs.track }}" ] || { echo "::error::promote_from and track are the same"; exit 1; }
+          pip install --quiet google-auth requests
+          python3 tools/play_promote.py uk.newbroman.spiewnik "${{ inputs.promote_from }}" "${{ inputs.track }}" completed
