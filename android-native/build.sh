@@ -3,7 +3,7 @@
 # Usage: android-native/build.sh   (VC=7 VN=2.0.4 by default; raise both for every Play upload)
 #   GOOGLE_WEB_CLIENT_ID=…  the "Web" OAuth client ID Supabase's Google provider uses (public, not a secret). Without it the app
 #                           signs in with Google in a browser tab instead of Google's account sheet.
-# Needs: JDK 17+, the Android SDK (platforms;android-36) at $ANDROID_HOME, Gradle 8.11+ (./gradlew downloads it).
+# Needs: JDK 17+ (21 for the tests), the Android SDK (platforms;android-36) at $ANDROID_HOME, Gradle 8.11+ (./gradlew downloads it).
 # Output: android-native/spiewnik-<VN>-vc<VC>-unsigned.aab
 set -e
 cd "$(dirname "$0")"
