@@ -19,11 +19,14 @@ import org.json.JSONObject
  *   billingPurchases()      → [{itemId, purchaseToken}]   (PURCHASED ones only)
  *   billingBuy(sku)         → {purchaseToken} | {pending: true} | {} (already owned); err "AbortError" when cancelled
  *   googleSignIn(nonceHash) → {idToken}; err "cancelled" | "no_credential" | "unavailable" | …
+ *   speak(text, lang, rate)  → null once the phone's voice starts; err "no_engine" | "no_voice" | "speech_failed" (Speech.kt, from 2.0.4)
+ *   speakStop() → null
  *   openExternal(url), print(title), share(title, text, url) → null
  */
 class AppBridge(private val a: MainActivity) : WebViewCompat.WebMessageListener {
     private val billing = Billing(a)
     private val google = GoogleSignIn(a)
+    private val speech = Speech(a)
 
     override fun onPostMessage(view: WebView, message: WebMessageCompat, sourceOrigin: Uri, isMainFrame: Boolean, reply: JavaScriptReplyProxy) {
         if (!isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != BuildConfig.SITE) return
@@ -40,6 +43,8 @@ class AppBridge(private val a: MainActivity) : WebViewCompat.WebMessageListener 
                 "billingPurchases" -> billing.purchases(done)
                 "billingBuy" -> billing.buy(args.optString(0), done)
                 "googleSignIn" -> google.signIn(args.optString(0), done)
+                "speak" -> speech.speak(args.optString(0), args.optString(1), args.optDouble(2, 1.0), done)
+                "speakStop" -> { speech.stop(); done(true, null) }
                 "openExternal" -> {
                     val u = Uri.parse(args.optString(0))
                     if (u.scheme == "https" || u.scheme == "http") { a.openOutside(u); done(true, null) } else done(false, "bad url")
@@ -59,5 +64,6 @@ class AppBridge(private val a: MainActivity) : WebViewCompat.WebMessageListener 
 
     private fun jsonList(j: JSONArray?): List<String> = if (j == null) emptyList() else (0 until j.length()).map { j.getString(it) }
 
-    fun destroy() { billing.destroy() }
+    fun pause() { speech.stop() }
+    fun destroy() { billing.destroy(); speech.destroy() }
 }

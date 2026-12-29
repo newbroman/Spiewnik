@@ -36,6 +36,7 @@ import androidx.webkit.WebViewFeature
  *    no longer matters (Martin's phone has Firefox as default: the cause of the missing supporter card);
  *  - Sign in with Google, by Credential Manager (GoogleSignIn.kt): Google refuses its sign-in page inside a WebView;
  *  - links to the site from other apps (email links, shared lists) open here (App Links), and "share to Śpiewnik" opens Add a song;
+ *  - reading a line aloud with the phone's own voice (Speech.kt): a WebView has no speechSynthesis;
  *  - the microphone, printing, the share sheet, full-screen video, the back button; other sites open in a browser tab over the app.
  * The page talks to the app through AppBridge.kt, given only to the site's own top-frame pages.
  */
@@ -173,7 +174,7 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); web.saveState(out) }
     // "spiewnik-resume": the page learns the app is in front again, e.g. back from Google sign-in in a browser tab
     override fun onResume() { super.onResume(); web.onResume(); web.evaluateJavascript("document.dispatchEvent(new Event('spiewnik-resume'))", null) }
-    override fun onPause() { super.onPause(); web.onPause(); CookieManager.getInstance().flush() }
+    override fun onPause() { super.onPause(); bridge.pause(); web.onPause(); CookieManager.getInstance().flush() }
     override fun onDestroy() { bridge.destroy(); web.destroy(); super.onDestroy() }
 
     companion object { private const val MIC = 7 }
