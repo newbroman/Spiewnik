@@ -6,8 +6,8 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 
 **State on 27 Dec 2026** (the dated paragraphs below are history):
 - Website: `main` `a709fc8`, live. Song ID by Shazam share or by the words, "moved" notice for the old app, version line in Help.
-- Google Play (Console read by the coordinator, 27 Dec): `uk.newbroman.spiewnik` **2.0.3 (6)** in production (178 countries), open and internal testing. Old `app.spiewnik.twa`: closed testing only, **to be retired and gets no more updates** (Martin, 27 Dec); its testing is to be paused from about 5 Jan 2027 on his go.
-- Android source: `android-native/` is the source of 2.0.3 (6), brought over on 27 Dec from `claude/sharp-pascal-s3owhn`; until then `main` held 2.0.0 (3). The next Play upload needs code 7 or higher.
+- Google Play (Console read by the coordinator, 27 Dec): `uk.newbroman.spiewnik` **2.0.3 (6)** in production (178 countries) and open testing; **2.0.4 (7)** on Internal testing since 29 Dec (Release run 52637764813). Old `app.spiewnik.twa`: closed testing only, **to be retired and gets no more updates** (Martin, 27 Dec); its testing is to be paused from about 5 Jan 2027 on his go.
+- Android source: `android-native/` is the source of 2.0.4 (7). The next Play upload needs code 8 or higher.
 - Stage E (website only inside the Play app) is **dropped**: Martin, 27 Dec, "Leave it open". The website stays open to everyone; the unused code is on `claude/sharp-pascal-s3owhn`.
 - Sharing from Shazam fills in the search box (Martin, 27 Dec).
 - Reloading with a song open reopens the song: merged on Martin's yes, live 27 Dec (PR 11, `hq/HANDOVER_2026-12-27_reload-song.md`).
@@ -27,7 +27,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 - **Source**: `newbroman/Spiewnik` (**public**, checked 27 Dec 2026: no private details in it). Work on `feature/multiuser`, push to `main` and `feature/multiuser` together.
 - **Website and API**: Vite + React in `src/`; API handlers in `api/`, run on Cloudflare through `functions/api/` + `cf/adapter.js`. Keys are Cloudflare project secrets: `OPENAI_API_KEY`, `DEEPL_API_KEY`, `YOUTUBE_API_KEY`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` (values with Martin and the providers, never here).
 - **Accounts and data**: Supabase project `dojbhuzdgzkbvvdzxmqw` (free plan). Row-level security per user. Migrations in `supabase/migrations/`; Martin runs SQL in the Supabase SQL editor (no service-role key is held by any session).
-- **Android**: the Kotlin app in `android-native/` (since 2.0.0; the Bubblewrap TWA in `android/` is retired), built unsigned with `android-native/build.sh`, signed by Martin on the L14 with `~/projects/Spiewnik/android-newbroman/sign.sh` and the upload key in `~/keys/spiewnik/`, uploaded by Martin.
+- **Android**: the Kotlin app in `android-native/` (since 2.0.0; the Bubblewrap TWA in `android/` is retired), built, signed and sent to Play by `.github/workflows/release.yml` since 29 Dec, by hand and only on Martin's go (secrets on GitHub, set by Martin). Before that Martin signed on the L14; the upload key stays in `~/keys/spiewnik/`.
 - **Google Play**: organisation account "Newbroman" (8053870073972052180), signed in as hollingham.apps@gmail.com. New app id 4975004249033725594; internal join link https://play.google.com/apps/internaltest/4701188667874603872 . Old app id 4974568418761508764; its testers come through the Google Group spiewnik-testers@googlegroups.com.
 - **Limits** (shared keys): translation trial 15,000 characters per user per month (`TRIAL_CHARS`); AI 50 uses per user per month (`AI_LIMIT`). An own DeepL key removes the translation cap; an own OpenAI key has a safety ceiling of 1,000 a month.
 
@@ -72,7 +72,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 - 23 Dec: store listing made searchable and translated (proposal), approved without the full-songs line and sent 23 Dec (Actions > Store listing).
 
 ## Waiting for Martin (27 Dec)
-- Listen in Practice is silent in the Android app (PR 17, `hq/HANDOVER_2026-12-29_listen-silent.md`): his go to merge, two signing secrets on GitHub, then his go for 2.0.4 (7) on Internal testing.
+- Try Listen in Practice with 2.0.4 (7), then his go for production (promote with the Release workflow).
 - From about 5 Jan 2027: his go to pause the old app's closed testing.
 - Optional: delete the unused Cloudflare secret `AUDD_API_TOKEN`; revoke the old OpenAI key "Śpiewnik".
 
