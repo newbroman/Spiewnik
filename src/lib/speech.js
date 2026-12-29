@@ -11,6 +11,13 @@
 // ============================================================================
 import { isNativeApp, nativeCall } from "./native.js";
 
+// Quick taps on Listen: the first plays at normal speed, the second at 0.75, the third (and any more) at 0.5.
+const RATES = [1, 0.75, 0.5], TAP_MS = 400;
+export function nextTap(last, now) {
+  const n = last && now - last.at < TAP_MS ? Math.min(last.n + 1, RATES.length) : 1;
+  return { n, at: now, rate: RATES[n - 1] };
+}
+
 const START_MS = 5000;   // a browser voice that hasn't started by then isn't coming
 let current = null;      // keeps the utterance alive: Chrome can drop one nobody holds
 
