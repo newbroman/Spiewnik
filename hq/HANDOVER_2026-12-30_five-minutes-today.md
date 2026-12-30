@@ -1,6 +1,6 @@
 # Handover: Five minutes today (30 Dec 2026)
 
-PR 22. Martin asked for it on 30 Dec after trying Wierszyki's daily practice, saw a picture first, and chose "Build it, the phone listens". Not merged, not released.
+PR 22. Martin asked for it on 30 Dec after trying Wierszyki's daily practice, saw a picture first, and chose "Build it, the phone listens". Merged on his yes and live on the website on 30 Dec; 2.0.5 (8) on Internal testing since 08:24 UTC (Release run 52710911559).
 
 ## What it does
 A daily round from the user's saved words and the translated lines of their songs. Due ones come first (five at most, missed ones first), then three to five new ones, two words to each line. New: heard and repeated, not marked. Then asked from its meaning; a word also shows its line with a gap. A missed one comes back once at the end of the round.
