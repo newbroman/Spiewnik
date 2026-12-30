@@ -72,7 +72,8 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 - 23 Dec: store listing made searchable and translated (proposal), approved without the full-songs line and sent 23 Dec (Actions > Store listing).
 
 ## Waiting for Martin (27 Dec)
-- Try Listen in Practice with 2.0.4 (7), then his go for production (promote with the Release workflow).
+- Listen speeds (1.0, 0.75, 0.5 by number of taps): his go to merge `fix/listen-speeds`.
+- 2.0.4 (7): his go for production (promote with the Release workflow).
 - From about 5 Jan 2027: his go to pause the old app's closed testing.
 - Optional: delete the unused Cloudflare secret `AUDD_API_TOKEN`; revoke the old OpenAI key "Śpiewnik".
 

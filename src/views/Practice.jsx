@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { SPLIT_RE, aiCapHit, langOf } from "../lib/util.js";
 import { apiHeaders } from "../supabase.js";
 import { blobToBase64, grade } from "../lib/practice.js";
-import { say, stopSaying } from "../lib/speech.js";
+import { nextTap, say, stopSaying } from "../lib/speech.js";
 import { useT } from "../lib/i18nContext.js";
 import BackButton from "./BackButton.jsx";
 import Cloze from "./Cloze.jsx";
@@ -34,7 +34,7 @@ export default function Practice({ song, onBack }) {
   const [showEn, setShowEn] = useState(false);
   const [engine, setEngine] = useState(null);         // "whisper" | "browser" | "none" | null (checking)
   const recRef = useRef(null), mediaRef = useRef(null), streamRef = useRef(null), chunksRef = useRef([]);
-  const cdRef = useRef(null), vadRef = useRef(null), capRef = useRef(null), lastTapRef = useRef(0);
+  const cdRef = useRef(null), vadRef = useRef(null), capRef = useRef(null), tapRef = useRef(null);
   const Rec = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
   const line = lines[idx];
 
@@ -82,19 +82,17 @@ export default function Practice({ song, onBack }) {
   );
 
   // Only the newest tap may show or clear the message.
-  const speak = (rate = 0.75) => {
+  const speak = (rate) => {
     const n = ++sayRef.current;
     say(line.pl, bcp || "pl-PL", rate).then(
       () => { if (n === sayRef.current) setSayErr(null); },
       (e) => { if (n === sayRef.current) setSayErr(e.message); },
     );
   };
-  // Single tap = normal; a quick second tap re-plays at half speed.
+  // Each tap starts the line again at once: one tap normal speed, two 0.75, three 0.5 (Martin, 29 Dec 2026).
   const onListen = () => {
-    const now = Date.now();
-    const dbl = now - lastTapRef.current < 350;
-    lastTapRef.current = now;
-    speak(dbl ? 0.45 : 0.75);
+    tapRef.current = nextTap(tapRef.current, Date.now());
+    speak(tapRef.current.rate);
   };
   const clearRec = () => { if (recUrl) { try { URL.revokeObjectURL(recUrl); } catch {} setRecUrl(null); } };
 

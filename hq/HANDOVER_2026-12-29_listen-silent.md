@@ -13,3 +13,6 @@ Martin pressed Listen on the Doogee and heard nothing. Practice used the browser
 
 ## Not checked
 Real sound on a phone; whether the Doogee has a Polish voice.
+
+## Speeds (Martin, 29 Dec, after trying 2.0.4)
+One tap on Listen plays at normal speed (1.0; it was 0.75), two taps at 0.75, three at 0.5. Each tap restarts the line at once; taps count together within 0.4 seconds (`nextTap` in `src/lib/speech.js`). Website code only, so 2.0.4 needs no new build. The release notes in `store/whatsnew` changed too, and a promotion now sends those notes instead of the ones uploaded with the build.

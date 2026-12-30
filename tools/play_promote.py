@@ -9,7 +9,7 @@ reviewed the app's first release).
 
 Reads the service-account key from PLAY_KEY. Usage: play_promote.py <package> <from-track> <to-track> [completed|draft]
 """
-import json, os, sys
+import json, os, pathlib, sys
 from google.oauth2 import service_account
 from google.auth.transport.requests import AuthorizedSession
 
@@ -38,6 +38,9 @@ if not rel:
 r = max(rel, key=lambda r: max(int(c) for c in r["versionCodes"]))
 new = {k: r[k] for k in ("name", "versionCodes", "releaseNotes") if k in r}
 new["status"] = status
+notes = [{"language": f.name.removeprefix("whatsnew-"), "text": f.read_text().strip()} for f in sorted(pathlib.Path("store/whatsnew").glob("whatsnew-*"))]
+if notes:
+    new["releaseNotes"] = notes  # the notes as they stand now, which may be newer than the build's
 ok(s.put(f"{base}/{edit}/tracks/{dst}", json={"track": dst, "releases": [new]}))
 ok(s.post(f"{base}/{edit}:commit"))
 msg = f"Promoted {r.get('name', '')} (codes {', '.join(r['versionCodes'])}) from {src} to {dst} as {status}"
