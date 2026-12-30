@@ -29,7 +29,7 @@ export function DailyCard({ songs, recent, onStart }) {
     <section className="dailycard" aria-labelledby="daily-h">
       <h2 id="daily-h">{t("daily")}</h2>
       <p>{!turns ? "…" : !turns.length ? t(done ? "dailyAllDone" : "dailyNone")
-        : (done ? t("dailyDoneToday") + " " : "") + t("dailyCount", { n: turns.length - fresh, m: fresh })}</p>
+        : (done ? t("dailyDoneToday") + " " : "") + t(turns.length > fresh ? "dailyCount" : "dailyCountNew", { n: turns.length - fresh, m: fresh })}</p>
       {(!turns || turns.length > 0) && <button className="pracbtn on" onClick={onStart} disabled={!turns}>{t(done ? "dailyAnother" : "dailyStart")}</button>}
     </section>
   );
@@ -91,7 +91,7 @@ function Turn({ turn, onDone }) {
   );
   return (
     <div className="prac daily">
-      {item.title && <p className="revsrc">{item.title}</p>}
+      {open && item.title && <p className="revsrc">{item.title}</p>}
       {!open && <p className="dailyask">{t("dailyAsk", { lang })}</p>}
       <div className={"pracline" + (item.kind === "word" ? " big" : "")} lang={open ? bcp : undefined}>
         {!open ? item.cue : said ? said.marks.map((m, i) => (

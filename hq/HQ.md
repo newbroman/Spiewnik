@@ -13,6 +13,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 - Reloading with a song open reopens the song: merged on Martin's yes, live 27 Dec (PR 11, `hq/HANDOVER_2026-12-27_reload-song.md`).
 - Design audit done: contrast, field names, tap areas, merged on Martin's yes, live 27 Dec (PR 12, `hq/HANDOVER_2026-12-27_accessibility.md`). Not tried on a phone or with a screen reader.
 - Spotify links to songs, singles, albums and artists open without a Spotify app (playlists still need it): merged on Martin's yes with the privacy line, live 28 Dec (PR 15, `hq/HANDOVER_2026-12-28_spotify-links.md`). Not yet tried on the live site.
+- Daily practice "Five minutes today" with the phone's own listening (2.0.5, code 8): built in PR 22, waits for Martin's yes (`hq/HANDOVER_2026-12-30_five-minutes-today.md`).
 - Untested on a phone: recognising by the words, the "moved" notice in the old app, the version line.
 - Play Data safety, audio answers: checked 27 Dec, they cover the song clip sent to OpenAI (collected, not shared, processed ephemerally, optional, app functionality). No change needed.
 - Baseline gaps (`BASELINE_CHECK.md` in the coordinator's repo, 24 Dec): it read the 2.0.0 source on `main`, so its "no inset handling" is wrong for 2.0.3. The Help version line is since done. Still open: one supporter product instead of three tiers, missing languages (bg, cy, nn, vi), no release workflow, no R8, Sign in with Google not in the privacy policy, no light theme.

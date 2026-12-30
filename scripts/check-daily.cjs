@@ -58,7 +58,7 @@ const meet = async (p) => { const met = []; while (!(await p.locator(".dailyask"
   const test = async (name, f) => { await f(); n++; console.log("ok  - " + name); };
   try {
     const { ctx, p, db } = await open(b); let first;
-    await test("the first page offers a round", async () => { assert.match(await p.locator(".dailycard p").innerText(), /0 to remember, 5 new/); await shot(p, "1-home"); });
+    await test("the first page offers a round", async () => { assert.match(await p.locator(".dailycard p").innerText(), /^5 new/); await shot(p, "1-home"); });
     await test("a new word is read aloud and nothing is saved for it", async () => {
       await p.locator(".dailycard button").click(); assert.equal(await main(p), "światło");
       assert.deepEqual(await p.evaluate(() => window.calls.find((c) => c[0] === "speak")), ["speak", "światło", "pl-PL", 1]);
@@ -67,7 +67,7 @@ const meet = async (p) => { const met = []; while (!(await p.locator(".dailyask"
     });
     await test("from memory: only the meaning and the line with a gap", async () => {
       assert.equal(await main(p), "light"); const all = await p.locator(".daily").innerText();
-      assert.ok(!all.replace("Światło w oknie", "").includes("światło")); await shot(p, "3-memory");
+      assert.ok(!/światło/i.test(all)); await shot(p, "3-memory");
     });
     await test("said right: known, due tomorrow", async () => {
       await say(p, ["światła", "światło"]); await p.getByText("Correct!").waitFor(); await foot(p, "Go on");
@@ -87,7 +87,7 @@ const meet = async (p) => { const met = []; while (!(await p.locator(".dailyask"
       assert.equal(db.length, 5); assert.equal(db[1].state, "shaky");
     });
     await test("a second round on the same day has none of the first", async () => {
-      await foot(p, "Another round"); await p.locator(".daily .revsrc").waitFor(); const second = await meet(p);
+      await foot(p, "Another round"); await p.locator(".daily .pracline").waitFor(); const second = await meet(p);
       assert.equal(second.length, 5); for (const x of second) assert.ok(!first.includes(x), x);
       await p.goBack(); await p.locator(".dailycard").getByText("Done for today.").waitFor();
     });
