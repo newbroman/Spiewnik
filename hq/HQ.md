@@ -6,14 +6,14 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 
 **State on 27 Dec 2026** (the dated paragraphs below are history):
 - Website: `main` `a709fc8`, live. Song ID by Shazam share or by the words, "moved" notice for the old app, version line in Help.
-- Google Play (Console read by the coordinator, 27 Dec): `uk.newbroman.spiewnik` **2.0.4 (7)** sent to production on 30 Dec on Martin's yes (Release run 52649809666), in Google's review; until it passes, production has **2.0.3 (6)** (178 countries). Internal testing 2.0.4 (7), open testing 2.0.3 (6). Old `app.spiewnik.twa`: closed testing only, **to be retired and gets no more updates** (Martin, 27 Dec); its testing is to be paused from about 5 Jan 2027 on his go.
-- Android source: `android-native/` is the source of 2.0.4 (7). The next Play upload needs code 8 or higher.
+- Google Play (Console read by the coordinator, 27 Dec): `uk.newbroman.spiewnik` **2.0.4 (7)** sent to production on 30 Dec on Martin's yes (Release run 52649809666), in Google's review; until it passes, production has **2.0.3 (6)** (178 countries). Internal testing **2.0.5 (8)** since 30 Dec 08:24 UTC (run 52710911559), open testing 2.0.3 (6). Old `app.spiewnik.twa`: closed testing only, **to be retired and gets no more updates** (Martin, 27 Dec); its testing is to be paused from about 5 Jan 2027 on his go.
+- Android source: `android-native/` is the source of 2.0.5 (8). The next Play upload needs code 9 or higher.
 - Stage E (website only inside the Play app) is **dropped**: Martin, 27 Dec, "Leave it open". The website stays open to everyone; the unused code is on `claude/sharp-pascal-s3owhn`.
 - Sharing from Shazam fills in the search box (Martin, 27 Dec).
 - Reloading with a song open reopens the song: merged on Martin's yes, live 27 Dec (PR 11, `hq/HANDOVER_2026-12-27_reload-song.md`).
 - Design audit done: contrast, field names, tap areas, merged on Martin's yes, live 27 Dec (PR 12, `hq/HANDOVER_2026-12-27_accessibility.md`). Not tried on a phone or with a screen reader.
 - Spotify links to songs, singles, albums and artists open without a Spotify app (playlists still need it): merged on Martin's yes with the privacy line, live 28 Dec (PR 15, `hq/HANDOVER_2026-12-28_spotify-links.md`). Not yet tried on the live site.
-- Daily practice "Five minutes today" with the phone's own listening (2.0.5, code 8): built in PR 22, waits for Martin's yes (`hq/HANDOVER_2026-12-30_five-minutes-today.md`).
+- Daily practice "Five minutes today" with the phone's own listening (2.0.5, code 8): merged on Martin's yes, website part live 30 Dec (PR 22), app part on Internal testing; not yet tried with a real voice (`hq/HANDOVER_2026-12-30_five-minutes-today.md`).
 - Untested on a phone: recognising by the words, the "moved" notice in the old app, the version line.
 - Play Data safety, audio answers: checked 27 Dec, they cover the song clip sent to OpenAI (collected, not shared, processed ephemerally, optional, app functionality). No change needed.
 - Baseline gaps (`BASELINE_CHECK.md` in the coordinator's repo, 24 Dec): it read the 2.0.0 source on `main`, so its "no inset handling" is wrong for 2.0.3. The Help version line is since done. Still open: one supporter product instead of three tiers, missing languages (bg, cy, nn, vi), no release workflow, no R8, Sign in with Google not in the privacy policy, no light theme.
