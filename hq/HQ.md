@@ -6,7 +6,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 
 **State on 27 Dec 2026** (the dated paragraphs below are history):
 - Website: `main` `a709fc8`, live. Song ID by Shazam share or by the words, "moved" notice for the old app, version line in Help.
-- Google Play (Console read by the coordinator, 27 Dec): `uk.newbroman.spiewnik` **2.0.3 (6)** in production (178 countries) and open testing; **2.0.4 (7)** on Internal testing since 29 Dec (Release run 52637764813). Old `app.spiewnik.twa`: closed testing only, **to be retired and gets no more updates** (Martin, 27 Dec); its testing is to be paused from about 5 Jan 2027 on his go.
+- Google Play (Console read by the coordinator, 27 Dec): `uk.newbroman.spiewnik` **2.0.4 (7)** sent to production on 30 Dec on Martin's yes (Release run 52649809666), in Google's review; until it passes, production has **2.0.3 (6)** (178 countries). Internal testing 2.0.4 (7), open testing 2.0.3 (6). Old `app.spiewnik.twa`: closed testing only, **to be retired and gets no more updates** (Martin, 27 Dec); its testing is to be paused from about 5 Jan 2027 on his go.
 - Android source: `android-native/` is the source of 2.0.4 (7). The next Play upload needs code 8 or higher.
 - Stage E (website only inside the Play app) is **dropped**: Martin, 27 Dec, "Leave it open". The website stays open to everyone; the unused code is on `claude/sharp-pascal-s3owhn`.
 - Sharing from Shazam fills in the search box (Martin, 27 Dec).
@@ -72,7 +72,6 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 - 23 Dec: store listing made searchable and translated (proposal), approved without the full-songs line and sent 23 Dec (Actions > Store listing).
 
 ## Waiting for Martin (27 Dec)
-- 2.0.4 (7): his go for production (promote with the Release workflow).
 - From about 5 Jan 2027: his go to pause the old app's closed testing.
 - Optional: delete the unused Cloudflare secret `AUDD_API_TOKEN`; revoke the old OpenAI key "Śpiewnik".
 
