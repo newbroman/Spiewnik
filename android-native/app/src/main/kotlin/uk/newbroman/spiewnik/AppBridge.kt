@@ -21,12 +21,15 @@ import org.json.JSONObject
  *   googleSignIn(nonceHash) → {idToken}; err "cancelled" | "no_credential" | "unavailable" | …
  *   speak(text, lang, rate)  → null once the phone's voice starts; err "no_engine" | "no_voice" | "speech_failed" (Speech.kt, from 2.0.4)
  *   speakStop() → null
+ *   listen(lang) → [texts], best first; err "denied" | "silence" | "network" | "no_service" | "cancelled" (Ear.kt, from 2.0.5)
+ *   listenFinish(), listenCancel() → null
  *   openExternal(url), print(title), share(title, text, url) → null
  */
 class AppBridge(private val a: MainActivity) : WebViewCompat.WebMessageListener {
     private val billing = Billing(a)
     private val google = GoogleSignIn(a)
     private val speech = Speech(a)
+    private val ear = Ear(a)
 
     override fun onPostMessage(view: WebView, message: WebMessageCompat, sourceOrigin: Uri, isMainFrame: Boolean, reply: JavaScriptReplyProxy) {
         if (!isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != BuildConfig.SITE) return
@@ -45,6 +48,9 @@ class AppBridge(private val a: MainActivity) : WebViewCompat.WebMessageListener 
                 "googleSignIn" -> google.signIn(args.optString(0), done)
                 "speak" -> speech.speak(args.optString(0), args.optString(1), args.optDouble(2, 1.0), done)
                 "speakStop" -> { speech.stop(); done(true, null) }
+                "listen" -> { speech.stop(); ear.listen(args.optString(0)) { ok, v -> done(ok, if (v is List<*>) JSONArray(v) else v) } }
+                "listenFinish" -> { ear.finish(); done(true, null) }
+                "listenCancel" -> { ear.cancel(); done(true, null) }
                 "openExternal" -> {
                     val u = Uri.parse(args.optString(0))
                     if (u.scheme == "https" || u.scheme == "http") { a.openOutside(u); done(true, null) } else done(false, "bad url")
@@ -64,6 +70,6 @@ class AppBridge(private val a: MainActivity) : WebViewCompat.WebMessageListener 
 
     private fun jsonList(j: JSONArray?): List<String> = if (j == null) emptyList() else (0 until j.length()).map { j.getString(it) }
 
-    fun pause() { speech.stop() }
-    fun destroy() { billing.destroy(); speech.destroy() }
+    fun pause() { speech.stop(); ear.pause() }
+    fun destroy() { ear.cancel(); billing.destroy(); speech.destroy() }
 }

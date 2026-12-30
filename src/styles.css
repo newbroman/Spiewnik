@@ -439,6 +439,21 @@
 .revtap{ text-align:center; color:var(--rose); font-size:13px; margin-top:12px; }
 .revgrades .pracbtn{ min-height:48px; flex:1; padding:0 12px; }
 .revgrades .again{ border-color:#7a3a44; } .revgrades .shaky{ border-color:#8a6a2a; } .revgrades .known{ border-color:#3f7a4a; }
+/* Five minutes today */
+.dailycard{ background:var(--night-2); border:1px solid var(--rose); border-radius:14px; padding:16px; margin:0 0 12px; }
+.dailycard h2{ margin:0; font-family:var(--display); font-weight:600; font-size:20px; color:#f0ebe0; }
+.dailycard p{ margin:6px 0 0; font-size:14px; line-height:1.5; color:var(--mist); }
+.dailycard .pracbtn{ width:100%; min-height:48px; margin-top:14px; }
+.dailybar{ height:4px; background:var(--night-3); } .dailybar i{ display:block; height:4px; background:var(--rose); transition:width .3s; }
+.prac.daily{ width:100%; flex:1; display:flex; flex-direction:column; padding-bottom:22px; }
+.daily .pracline.big{ font-size:clamp(28px,10vw,40px); line-height:1.2; overflow-wrap:anywhere; }
+.daily .pracbtn{ min-height:48px; padding:0 20px; } .daily .pracbtns{ margin:20px 0 0; }
+.dailyask{ text-align:center; font-size:15px; color:var(--mist); margin:18px 0 0; }
+.dailyctx{ font-family:var(--serif); font-size:21px; line-height:1.4; color:#eef1f6; text-align:center; margin-top:20px; text-wrap:balance; } .dailyctx b{ color:var(--rose); font-weight:500; }
+.dailyhole{ display:inline-block; width:74px; border-bottom:2px solid var(--rose); }
+.dailyfb{ min-height:52px; text-align:center; margin-top:18px; } .dailyfb .pracnote{ margin-top:0; }
+.dailyfoot{ margin-top:auto; padding-top:28px; display:flex; gap:10px; } .dailyfoot .pracbtn{ flex:1; padding:0 8px; }
+@media (prefers-reduced-motion: reduce){ .dailybar i{ transition:none; } }
 /* Vocab */
 .vocablist{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
 .vocabitem{ display:flex; gap:8px; align-items:stretch; }

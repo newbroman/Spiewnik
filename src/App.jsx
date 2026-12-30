@@ -32,6 +32,7 @@ const urlFor = (view, id) => (SONG_VIEWS.includes(view) && id ? `/?song=${encode
 // leave those for supabase-js to read and clean up.
 const hasAuthParams = () => /(access_token|refresh_token|error_description|[?&]code=|type=recovery)/.test(window.location.hash + window.location.search);
 // ---- reader & learning ----
+import Daily from "./views/Daily.jsx";
 import Review from "./views/Review.jsx";
 import Vocab from "./views/Vocab.jsx";
 import Discover from "./views/Discover.jsx";
@@ -498,7 +499,7 @@ export default function App() {
           songs={songs} loading={loading} email={session.user.email}
           recent={recentSongs} offline={offline}
           onOpen={openSong}
-          onReview={() => go("review")} onVocab={() => go("vocab")}
+          onDaily={() => go("daily")} onReview={() => go("review")} onVocab={() => go("vocab")}
           onDelete={(id) => removeSong(id)}
           onAdd={() => { setAddPrefill(""); go("add"); }}
           onDiscover={(artist, language) => { setDiscover({ artist, language }); go("discover"); }}
@@ -545,6 +546,7 @@ export default function App() {
       )}
       {view === "practice" && cur && <Practice song={cur} onBack={() => back("reader")} />}
       {/* ---- reader & learning ---- */}
+      {view === "daily" && !loading && <Daily songs={songs} recent={recentIds} onBack={() => back()} />}
       {view === "review" && (
         <Review songs={songs} onBack={() => back()} onOpenSong={(id) => go("reader", { id })} />
       )}
