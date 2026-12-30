@@ -9,7 +9,7 @@ const WEB_VERSION = typeof __WEB_VERSION__ === "string" ? __WEB_VERSION__ : "dev
 export default function Help({ onBack, onReplayTour }) {
   const t = useT();
   const app = nativeInfo(); // null in a browser
-  const items = ["HowItWorks", "Add", "Identify", "Lyrics", "Translate", "Read", "Immersive", "Play", "Practice", "Copyright", "Downloads"];
+  const items = ["HowItWorks", "Add", "Identify", "Lyrics", "Translate", "Read", "Immersive", "Play", "Practice", "Daily", "Copyright", "Downloads"];
   return (
     <>
       <div className="rbar">

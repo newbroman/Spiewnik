@@ -5,9 +5,10 @@ import { useT } from "../lib/i18nContext.js";
 // ---- Library list -----------------------------------------------------------
 // `recent` = recently opened songs (most recent first). `offline` disables edits.
 import { isKnownSupporter } from "../lib/billing.js";
+import { DailyCard } from "./Daily.jsx";
 import { StatsStrip, LearnLinks, useDueCount } from "./Stats.jsx";
 
-export default function ListView({ songs, loading, email, recent = [], offline, onOpen, onDelete, onAdd, onDiscover, onSettings, onSignOut, onHelp, onFeedback, onShareList, onAddSample, onReview, onVocab }) {
+export default function ListView({ songs, loading, email, recent = [], offline, onOpen, onDelete, onAdd, onDiscover, onSettings, onSignOut, onHelp, onFeedback, onShareList, onAddSample, onDaily, onReview, onVocab }) {
   const t = useT();
   const due = useDueCount(songs);
   const [sampleBusy, setSampleBusy] = useState(false);
@@ -118,6 +119,7 @@ export default function ListView({ songs, loading, email, recent = [], offline, 
         {offline && <div className="offlinebar" role="status">{t("offlineBanner")}</div>}
         {songs.length > 0 && !offline && (<>
           <StatsStrip songs={songs} />
+          <DailyCard songs={songs} recent={recent.map((s) => s.id)} onStart={onDaily} />
           <LearnLinks dueCount={due} onReview={onReview} onVocab={onVocab} />
         </>)}
         {!loading && !query.trim() && !curAr && cont && (

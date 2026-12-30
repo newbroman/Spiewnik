@@ -1,0 +1,76 @@
+// "Five minutes today": node scripts/test-daily.mjs
+import assert from "node:assert/strict";
+import { afterTurn, around, buildPool, cueOf, gradeFor, judge, pickRound } from "../src/lib/daily.js";
+import { schedule } from "../src/lib/srs.js";
+
+let passed = 0;
+const test = (name, fn) => { try { fn(); passed++; console.log("ok  -", name); } catch (e) { console.error("FAIL -", name); throw e; } };
+const now = new Date(2026, 11, 30, 9), later = new Date(2026, 11, 30, 18), tomorrow = new Date(2026, 11, 31, 8);
+const lines = ["Zostaw mi światło w oknie", "Nad jeziorem śpi mgła", "La la la", "[Refren]", "Wracam do domu", "Nad jeziorem śpi mgła", "Bez tłumaczenia", "Raz dwa trzy cztery pięć sześć siedem osiem dziewięć"];
+const songs = [{ id: "s1", title: "Pierwsza", language: "Polish", pl: lines.join("\n"), en: "Leave a light in the window for me\nMist sleeps on the lake\nLa la la\n[Chorus]\nI am going home\nMist sleeps on the lake\n\nOne to nine" },
+  { id: "s2", title: "Druga", language: "Polish", pl: "Dobry wieczór wam", en: "Good evening to you" }];
+const vocab = [["światło", "light (światło, n.); lamp"], ["mgła", "mist"], ["dom", "house"], ["okno", "window"]].map(([word, gloss], i) => ({ id: i + 1, word, lemma: word, gloss, song_id: "s1", line: lines[0], language: "Polish" }));
+const pool = buildPool({ songs, vocab, recent: [] });
+const row = (key, grade, at, prev) => { const [song_id, i] = key.split("|"); const item = [...pool.words, ...pool.lines].find((x) => x.key === key); return { song_id, line_idx: +i, line_text: item.pl, updated_at: at.toISOString(), ...schedule(prev, grade, at) }; };
+const keys = (r) => r.map((t) => t.item.key);
+
+test("the meaning asked with leaves out notes and further senses", () => {
+  assert.equal(cueOf("light (światło, n.); lamp"), "light");
+  assert.equal(cueOf("(archaic)"), "(archaic)");
+});
+test("a line is cut around its word, whole words only", () => {
+  assert.deepEqual(around("Zostaw mi światło w oknie", "Światło"), ["Zostaw mi ", "światło", " w oknie"]);
+  assert.equal(around("Światłocień pada", "światło"), null);
+  assert.equal(around("światło", "światło"), null);
+});
+test("a first round has new words and lines, two to one, and nothing unfit", () => {
+  const r = pickRound(pool, [], new Set(), now);
+  assert.deepEqual(keys(r), ["vocab:1|0", "vocab:2|0", "s1|0", "vocab:3|0", "vocab:4|0"]);
+  const only = pickRound({ words: [], lines: pool.lines }, [], new Set(), now);
+  assert.deepEqual(keys(only), ["s1|0", "s1|1", "s1|4", "s2|0"]);   // the chorus once, no la la la, no heading, not too long
+});
+test("the song opened last comes first", () => assert.equal(buildPool({ songs, vocab: [], recent: ["s2"] }).lines[0].songId, "s2"));
+test("a second round on the same day starts with others", () => {
+  const first = pickRound(pool, [], new Set(), now);
+  const again = keys(pickRound(pool, [], new Set(keys(first)), later));                        // met, not yet answered
+  const rows = first.map((t) => row(t.item.key, "known", now));
+  const other = keys(pickRound(pool, rows, new Set(), later));                                  // answered, on another device
+  for (const k of keys(first)) assert.ok(!again.includes(k) && !other.includes(k));
+  assert.ok(again.length && other.length);
+});
+test("a missed one may come back the same day; a known one tomorrow", () => {
+  const rows = [row("vocab:1|0", "again", now), row("vocab:2|0", "known", now)];
+  assert.equal(keys(pickRound(pool, rows, new Set(["vocab:1|0", "vocab:2|0"]), later))[0], "vocab:1|0");
+  const t = pickRound(pool, rows, new Set(), tomorrow);
+  assert.deepEqual(keys(t).slice(0, 2), ["vocab:1|0", "vocab:2|0"]);
+  assert.ok(!t[0].fresh && t[2].fresh);
+});
+test("five due at most, with three new; an edited line is new again", () => {
+  const all = [...pool.words, pool.lines[0], pool.lines[1]].map((i) => row(i.key, "known", new Date(2026, 11, 1)));
+  const r = pickRound(pool, all, new Set(), now);
+  assert.equal(r.filter((t) => !t.fresh).length, 5);
+  const old = { ...row("s1|0", "known", now), line_text: "inny wers" };
+  assert.ok(pickRound({ words: [], lines: pool.lines }, [old], new Set(), now).some((t) => t.item.key === "s1|0" && t.fresh));
+});
+test("met, then asked; a missed one comes back once", () => {
+  const item = pool.words[0]; let q = [{ item, fresh: true }, { item: pool.words[1], fresh: false }];
+  q = afterTurn(q, true); assert.deepEqual(q.map((t) => [t.item.pl, t.fresh]), [["mgła", false], ["światło", false]]);
+  q = afterTurn(q, false); assert.equal(q[1].back, true);
+  q = afterTurn(afterTurn(q, true), false); assert.equal(q.length, 0);
+  assert.deepEqual([gradeFor(true, false, false), gradeFor(true, true, false), gradeFor(true, false, true), gradeFor(false, false, false)], ["known", "shaky", "shaky", "again"]);
+});
+test("speech is marked kindly: a slip in the ending, the best guess, words around it", () => {
+  const word = pool.words[0], line = pool.lines[0];
+  assert.ok(judge(word, ["to jest światła"]).right);
+  assert.ok(judge(word, ["świat", "światło"]).exact);
+  assert.ok(!judge(word, ["okno"]).right);
+  const r = judge(line, ["zostaw mi światło w okno"]);
+  assert.deepEqual([r.n, r.total, r.right], [4, 5, true]);
+  assert.ok(!judge(line, ["zostaw światło"]).right);
+  assert.equal(judge(word, [""]), null);
+});
+test("typing: accents forgiven, a wrong ending not", () => {
+  assert.ok(judge(pool.words[0], ["swiatlo"], false).right);
+  assert.ok(!judge(pool.words[0], ["światła"], false).right);
+});
+console.log(`\n${passed} tests passed`);

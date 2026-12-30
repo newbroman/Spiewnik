@@ -13,6 +13,8 @@
         <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
         <!-- Android 11+: without this the app can't see the phone's text-to-speech engine -->
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <!-- and without this it can't see the phone's speech service, which hears the learner -->
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>
     <application
         android:label="@string/app_name"

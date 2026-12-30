@@ -37,6 +37,7 @@ import androidx.webkit.WebViewFeature
  *  - Sign in with Google, by Credential Manager (GoogleSignIn.kt): Google refuses its sign-in page inside a WebView;
  *  - links to the site from other apps (email links, shared lists) open here (App Links), and "share to Śpiewnik" opens Add a song;
  *  - reading a line aloud with the phone's own voice (Speech.kt): a WebView has no speechSynthesis;
+ *  - hearing the learner with the phone's own speech service, inside the app (Ear.kt);
  *  - the microphone, printing, the share sheet, full-screen video, the back button; other sites open in a browser tab over the app.
  * The page talks to the app through AppBridge.kt, given only to the site's own top-frame pages.
  */
@@ -146,8 +147,15 @@ class MainActivity : Activity() {
         }
         override fun onHideCustomView() { fsView?.let { root.removeView(it) }; fsView = null; fsCb = null; bars(true) }
     }
+    private var micThen: ((Boolean) -> Unit)? = null
+    /** For Ear.kt: asks for the microphone if need be, then says whether it may be used. */
+    fun withMicrophone(then: (Boolean) -> Unit) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { then(true); return }
+        micThen = then; requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), EAR)
+    }
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
+        if (code == EAR) { val then = micThen; micThen = null; then?.invoke(res.isNotEmpty() && res[0] == PackageManager.PERMISSION_GRANTED); return }
         if (code != MIC) return
         val r = micRequest ?: return; micRequest = null
         if (res.isNotEmpty() && res[0] == PackageManager.PERMISSION_GRANTED) r.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else r.deny()
@@ -177,5 +185,5 @@ class MainActivity : Activity() {
     override fun onPause() { super.onPause(); bridge.pause(); web.onPause(); CookieManager.getInstance().flush() }
     override fun onDestroy() { bridge.destroy(); web.destroy(); super.onDestroy() }
 
-    companion object { private const val MIC = 7 }
+    companion object { private const val MIC = 7; private const val EAR = 8 }
 }

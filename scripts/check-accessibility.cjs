@@ -90,6 +90,11 @@ const cases = {
     const { ctx, p } = await open(b);
     await screen(p, "library");
     await p.locator(".libsearch input").fill("dwa"); await screen(p, "library search"); await p.locator(".libsearchx").click();
+    await p.locator(".dailycard button").click(); await screen(p, "five minutes: something new");
+    for (let i = 0; i < 9 && !(await p.locator(".dailyask").count()); i++) await p.locator(".dailyfoot button").last().click();
+    await screen(p, "five minutes: from memory");
+    await p.locator(".daily .pracbtns button").last().click(); await p.locator(".daily .clozeinput").fill("raz"); await screen(p, "five minutes: typing");
+    await p.locator(".daily .clozeform button").click(); await screen(p, "five minutes: marked"); await p.goBack();
     await p.locator(".learnlink").nth(0).click(); await screen(p, "review"); await p.goBack();
     await p.locator(".learnlink").nth(1).click(); await screen(p, "vocabulary"); await p.goBack();
     await p.locator(".artbtn", { hasText: "Test" }).click(); await screen(p, "artist");

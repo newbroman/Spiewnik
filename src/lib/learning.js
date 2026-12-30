@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { supabase, apiHeaders } from "../supabase.js";
 import { SPLIT_RE } from "./util.js";
+import { vocabRowId } from "./daily.js";
 import { schedule, isStale, isDue, endOfDay, localDay, streakDays } from "./srs.js";
 
 // Fired after any progress / study-day / vocab change so open widgets refresh.
@@ -39,10 +40,15 @@ export async function loadSongProgress(song) {
   return out;
 }
 
+/** Every progress row as stored, saved words included (lib/daily.js). */
+export async function loadProgressRows() {
+  const { data, error } = await supabase.from("line_progress").select("*");
+  return error || !data ? [] : data;
+}
+
 /** All non-stale progress rows for songs the user still has. */
 export async function loadAllProgress(songs) {
-  const { data, error } = await supabase.from("line_progress").select("*");
-  if (error || !data) return [];
+  const data = await loadProgressRows();
   const byId = new Map((songs || []).map((s) => [String(s.id), s]));
   return data.filter((r) => { const s = byId.get(r.song_id); return s && !isStale(r, songLine(s, r.line_idx)); })
     .map((r) => ({ ...r, song: byId.get(r.song_id) }));
@@ -59,13 +65,15 @@ export async function loadDue(songs) {
  * `prev` is the current row if known (saves a round trip). Returns the new row,
  * or null on failure. Also counts one line towards today's study_days.
  */
-export async function gradeLine(song, idx, grade, prev) {
+export const gradeLine = (song, idx, grade, prev) => gradeRow(String(song.id), idx, songLine(song, idx), grade, prev);
+
+/** The same for any row: a saved word has song_id "vocab:<id>" and line 0 (lib/daily.js). */
+export async function gradeRow(song_id, idx, line_text, grade, prev) {
   const user_id = await uid();
   if (!user_id) return null;
-  const line_text = songLine(song, idx);
   const base = prev && !isStale(prev, line_text) ? prev : null;
   const row = {
-    user_id, song_id: String(song.id), line_idx: idx, line_text,
+    user_id, song_id, line_idx: idx, line_text,
     ...schedule(base, grade), updated_at: new Date().toISOString(),
   };
   const { error } = await supabase.from("line_progress").upsert(row, { onConflict: "user_id,song_id,line_idx" });
@@ -153,6 +161,7 @@ export async function saveVocab({ word, lemma, gloss, note, pos, song, line }) {
 
 export async function deleteVocab(id) {
   const { error } = await supabase.from("vocab").delete().eq("id", id);
+  if (!error) await supabase.from("line_progress").delete().eq("song_id", vocabRowId(id));
   if (!error) changed();
   return !error;
 }
