@@ -21,7 +21,7 @@ import org.json.JSONObject
  *   googleSignIn(nonceHash) → {idToken}; err "cancelled" | "no_credential" | "unavailable" | …
  *   speak(text, lang, rate)  → null once the phone's voice starts; err "no_engine" | "no_voice" | "speech_failed" (Speech.kt, from 2.0.4)
  *   speakStop() → null
- *   listen(lang) → [texts], best first; err "denied" | "silence" | "network" | "no_service" | "cancelled" (Ear.kt, from 2.0.5)
+ *   listen(lang, [right answers]) → {id, ev: "ready"} when to speak (only if the second is given, from 2.0.6), then [texts], best first; err "denied" | "silence" | "network" | "no_service" | "cancelled" (Ear.kt, from 2.0.5)
  *   listenFinish(), listenCancel() → null
  *   openExternal(url), print(title), share(title, text, url) → null
  */
@@ -48,7 +48,11 @@ class AppBridge(private val a: MainActivity) : WebViewCompat.WebMessageListener 
                 "googleSignIn" -> google.signIn(args.optString(0), done)
                 "speak" -> speech.speak(args.optString(0), args.optString(1), args.optDouble(2, 1.0), done)
                 "speakStop" -> { speech.stop(); done(true, null) }
-                "listen" -> { speech.stop(); ear.listen(args.optString(0)) { ok, v -> done(ok, if (v is List<*>) JSONArray(v) else v) } }
+                "listen" -> {
+                    speech.stop()
+                    val ready = { if (args.length() > 1) try { reply.postMessage(JSONObject().put("id", id).put("ev", "ready").toString()) } catch (_: Exception) {} }
+                    ear.listen(args.optString(0), jsonList(args.optJSONArray(1)), ready) { ok, v -> done(ok, if (v is List<*>) JSONArray(v) else v) }
+                }
                 "listenFinish" -> { ear.finish(); done(true, null) }
                 "listenCancel" -> { ear.cancel(); done(true, null) }
                 "openExternal" -> {

@@ -12,7 +12,7 @@ const songs = [{ id: "s1", language: "Polish", artist: "Test", title: "Światło
 const vocab = [["światło", "light (światło, n.)", 0], ["mgła", "mist", 1], ["domu", "home", 2], ["śnieg", "snow", 4], ["las", "forest", 5], ["zegar", "clock", 6]]
   .map(([word, gloss, l], i) => ({ id: i + 1, user_id: "u1", word, lemma: word, gloss, song_id: "s1", line: pl[l], language: "Polish", created_at: "2026-01-01T00:00:00Z" }));
 
-async function open(b, { app = "2.0.5", db = [], words = vocab, library = songs } = {}) {
+async function open(b, { app = "2.0.6", db = [], words = vocab, library = songs } = {}) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: "block", reducedMotion: "reduce" });
   const p = await ctx.newPage(); p.setDefaultTimeout(5000);
   p.on("pageerror", (e) => { throw e; });
@@ -20,10 +20,11 @@ async function open(b, { app = "2.0.5", db = [], words = vocab, library = songs 
     localStorage.setItem("sb-dojbhuzdgzkbvvdzxmqw-auth-token", s); localStorage.setItem("spiewnik-tour-v1", "1");
     if (!app) return;
     window.calls = []; window.hear = null; // what the ear says next: a list, or an error's name
-    const known = ["speak", "speakStop", ...(app === "2.0.5" ? ["listen", "listenFinish", "listenCancel"] : [])];
+    const known = ["speak", "speakStop", ...(app >= "2.0.5" ? ["listen", "listenFinish", "listenCancel"] : [])];
     window.SpiewnikApp = { postMessage(d) {
       const { id, m, a } = JSON.parse(d); window.calls.push([m, ...a]);
       const answer = (o) => setTimeout(() => window.SpiewnikApp.onmessage({ data: JSON.stringify({ id, ...o }) }), 30);
+      if (m === "listen" && app >= "2.0.6" && a.length > 1) window.SpiewnikApp.onmessage({ data: JSON.stringify({ id, ev: "ready" }) });
       if (!known.includes(m)) answer({ ok: false, err: "NotSupportedError" });
       else if (m === "listen") answer(typeof window.hear === "string" ? { ok: false, err: window.hear } : { ok: true, v: window.hear });
       else answer({ ok: true, v: null });
@@ -75,7 +76,7 @@ const meet = async (p) => { const met = []; while (!(await p.locator(".dailyask"
       assert.deepEqual([db[0].song_id, db[0].state, db[0].interval_days], ["vocab:1", "known", 1]);
     });
     await test("said wrong: marked, and it comes back at the end", async () => {
-      const cue = await main(p); await say(p, ["zupełnie nie"]); await p.getByText("Not quite.").waitFor(); await shot(p, "4-wrong");
+      const cue = await main(p); await say(p, ["zupełnie nie"]); await p.getByText("The phone heard something else.").waitFor(); await shot(p, "4-wrong");
       await foot(p, "Go on"); assert.notEqual(await main(p), cue);
       await foot(p, "Show answer"); await foot(p, "I knew it");
       await p.locator(".daily .pracbtns button", { hasText: "Type it" }).click();
