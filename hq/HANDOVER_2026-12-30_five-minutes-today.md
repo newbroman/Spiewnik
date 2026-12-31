@@ -26,3 +26,10 @@ A real phone, a real voice, and Polish recognition of single words.
 - `src/lib/phrases.js` cuts lines of more than five words into phrases of two to five, about four, at the line's own pauses or before a joining word. Each phrase is an item of its own: `song_id` `<song>#<n>` in `line_progress`.
 - A phrase is asked with the meaning of the whole line and the rest of the Polish line on the screen, unless both languages pause equally often: then it gets its own part of the translation.
 - Three words of four now count as right (was four of five), because the phrases are shorter.
+
+## Gentler marking, and hearing the learner better (Martin, 31 Dec, after trying it on the Doogee)
+"spiewnik still feels harsh in its marking, TBH I couldnt get the pronunciation right on the doogee"; nearly every phrase was marked wrong.
+- `src/lib/marking.js` now marks: spoken words by their sound (Polish sound-alikes count as one), any of the phone's guesses may supply a word, short words weigh little, about 60% of a phrase is right. "Nearly" (30%) also passes but comes back sooner. Typed answers go by letters. Tests in `scripts/test-daily.mjs`.
+- "Speak now" used to show at once, before the microphone was on. It now waits for the phone: 2.0.6 says when it is ready (`{id, ev: "ready"}`, `nativeAsk` in `src/lib/native.js`); for 2.0.5 the page waits a second.
+- 2.0.6 (9), `Ear.kt`: the right answers are given to the speech service (`EXTRA_BIASING_STRINGS`, Android 13 and later), which leans it towards them; a two-second pause is asked for; what was half understood is used. A phone's speech service may ignore any of these.
+- Not known: what the Doogee really heard. Nothing is logged. Marking in the songs' Practice is unchanged.

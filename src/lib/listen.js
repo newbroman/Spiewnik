@@ -13,11 +13,11 @@
 //  announced).
 // ============================================================================
 import { apiHeaders } from "../supabase.js";
-import { isNativeApp, nativeCall } from "./native.js";
+import { isNativeApp, nativeAsk, nativeCall, nativeInfo } from "./native.js";
 import { blobToBase64 } from "./practice.js";
 import { aiCapHit } from "./util.js";
 
-const LONGEST_MS = 15000;
+const LONGEST_MS = 15000, READY_MS = 1000;
 const NATIVE = { denied: "earDenied", silence: "earSilence", network: "earNetwork" };
 const WebRec = () => (typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition)) || null;
 
@@ -83,17 +83,22 @@ async function serverText(blob, bcp, tr) {
   return [((await r.json()).text || "").trim()];
 }
 
-/** `onState` gets "live" (speak now) and "checking". */
-export function listenOnce({ bcp, tr, onState }) {
+/**
+ * `expect`: the right answers, which the phone listens out for (from 2.0.6).
+ * `onState` gets "live" (speak now) and "checking". "live" must not come early: words said before the microphone is on are lost.
+ */
+export function listenOnce({ bcp, expect = [], tr, onState }) {
   const ctl = { cancelled: false, finish() {}, stop() {} };
   const live = () => { if (!ctl.cancelled) onState("live"); };
   const run = async () => {
     if (isNativeApp()) {
       ctl.finish = () => { nativeCall("listenFinish").catch(() => {}); };
       ctl.stop = () => { nativeCall("listenCancel").catch(() => {}); };
-      live();
-      try { return await nativeCall("listen", bcp); }
+      // 2.0.5 doesn't say when it is ready: give a slow phone a second
+      const wait = (nativeInfo()?.versionCode || 0) < 9 ? setTimeout(live, READY_MS) : 0;
+      try { return await nativeAsk("listen", [bcp, expect], (ev) => { if (ev === "ready") live(); }); }
       catch (e) { if (NATIVE[e.name]) throw new Error(NATIVE[e.name]); if (e.name === "cancelled") ctl.cancelled = true; }
+      finally { clearTimeout(wait); }
       // An older app, or a phone whose speech service can't do this language: as in a browser
       ctl.finish = ctl.stop = () => {};
     }

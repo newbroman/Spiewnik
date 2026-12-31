@@ -1,6 +1,7 @@
 // "Five minutes today": node scripts/test-daily.mjs
 import assert from "node:assert/strict";
-import { afterTurn, around, buildPool, cueOf, gradeFor, judge, pickRound } from "../src/lib/daily.js";
+import { afterTurn, around, buildPool, cueOf, gradeFor, pickRound } from "../src/lib/daily.js";
+import { judge, sound } from "../src/lib/marking.js";
 import { matching, phrases } from "../src/lib/phrases.js";
 import { schedule } from "../src/lib/srs.js";
 
@@ -81,18 +82,20 @@ test("met, then asked; a missed one comes back once", () => {
   q = afterTurn(afterTurn(q, true), false); assert.equal(q.length, 0);
   assert.deepEqual([gradeFor(true, false, false), gradeFor(true, true, false), gradeFor(true, false, true), gradeFor(false, false, false)], ["known", "shaky", "shaky", "again"]);
 });
-test("speech is marked kindly: a slip in the ending, the best guess, words around it", () => {
-  const word = pool.words[0], line = pool.lines[0];
-  assert.ok(judge(word, ["to jest światła"]).right);
-  assert.ok(judge(word, ["świat", "światło"]).exact);
-  assert.ok(!judge(word, ["okno"]).right);
-  const r = judge(line, ["zostaw mi światło w okno"]);
-  assert.deepEqual([r.n, r.total, r.right], [4, 5, true]);
-  assert.ok(!judge(line, ["zostaw światło"]).right);
-  assert.equal(judge(word, [""]), null);
+const said = (pl, ...heard) => { const r = judge({ language: "Polish", accept: [pl] }, heard); return r.right ? "right" : r.near ? "near" : "wrong"; };
+test("speech is marked by its sound, and most of a phrase is enough", () => {
+  assert.equal(sound("Rzeka", "Polish"), sound("żeka", "Polish"));
+  for (const x of [["do domu przez ciemny las", "do domu psy ciemny las"], ["Zostaw mi światło w oknie", "zostań mi światła w okno"], ["Nie rzucim ziemi", "nie żucim ziemię"],
+    ["kiedy my żyjemy", "kiedy moja mama", "kiedy mi żyjemy"], ["Bóg się rodzi", "buk sie rodzi"], ["niebo", "nie bo"], ["światło", "to jest światła"]]) assert.equal(said(...x), "right", x + "");
+  for (const x of [["pluł nam w twarz", "plują nam twarz"], ["ziemia", "zima"]]) assert.equal(said(...x), "near", x + "");
 });
-test("typing: accents forgiven, a wrong ending not", () => {
+test("another answer is still wrong", () => {
+  for (const x of [["okno", "kino"], ["światło", "okno"], ["do domu przez ciemny las", "siedzi stary rybak"], ["Zostaw mi światło w oknie", "nie wiem"], ["Zostaw mi światło", "Leave me a light"]]) assert.equal(said(...x), "wrong", x + "");
+  assert.equal(judge(pool.words[0], [""]), null);
+});
+test("the words of all guesses count together", () => assert.equal(judge({ language: "Polish", accept: ["Wieczorem wracam sama"] }, ["wieczorem raz dwa", "nic wracam sama"]).n, 3));
+test("typing: accents forgiven, a wrong ending is nearly right", () => {
   assert.ok(judge(pool.words[0], ["swiatlo"], false).right);
-  assert.ok(!judge(pool.words[0], ["światła"], false).right);
+  const r = judge(pool.words[0], ["światła"], false); assert.ok(!r.right && r.near);
 });
 console.log(`\n${passed} tests passed`);

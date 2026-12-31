@@ -22,10 +22,11 @@ import org.robolectric.shadows.ShadowSpeechRecognizer
 @Config(sdk = [24, 30, 35])
 class EarTest {
     private val answers = mutableListOf<Pair<Boolean, Any?>>()
+    private var ready = 0
     private val activity = Robolectric.buildActivity(MainActivity::class.java).get()
     private val ear = Ear(activity)
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
-    private fun listen() { ear.listen("pl-PL") { ok, v -> answers.add(ok to v) }; idle() }
+    private fun listen() { ear.listen("pl-PL", listOf("światło"), { ready++ }) { ok, v -> answers.add(ok to v) }; idle() }
     private fun service() {
         val name = ComponentName("com.example.speech", "Service")
         shadowOf(activity.packageManager).run { addServiceIfNotPresent(name); addIntentFilterForService(name, IntentFilter(RecognitionService.SERVICE_INTERFACE)) }
@@ -42,6 +43,13 @@ class EarTest {
         service(); allow(); listen()
         val p = phone(); p.triggerOnResults(results("światło", "światła")); p.triggerOnError(SpeechRecognizer.ERROR_NO_MATCH); idle()
         assertEquals(listOf<Pair<Boolean, Any?>>(true to listOf("światło", "światła")), answers)
+    }
+    @Test fun saysWhenToSpeakAndKeepsWhatItHadUnderstood() {
+        service(); allow(); listen()
+        val p = phone(); val before = ready
+        p.triggerOnReadyForSpeech(Bundle()); assertEquals(before + 1, ready)
+        p.triggerOnPartialResults(results("zostaw mi")); p.triggerOnError(SpeechRecognizer.ERROR_NO_MATCH); idle()
+        assertEquals(listOf<Pair<Boolean, Any?>>(true to listOf("zostaw mi")), answers)
     }
     @Test fun silenceAndALanguageItCannotDo() {
         service(); allow()

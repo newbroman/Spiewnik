@@ -1,6 +1,6 @@
 // ============================================================================
-//  "Five minutes today": which words and lines come up, and how an answer is
-//  judged. Pure functions only, so they run under plain node for tests.
+//  "Five minutes today": which words and lines come up. How an answer is
+//  marked: marking.js. Pure functions only, so they run under plain node for tests.
 //
 //  Words are the ones saved to Vocab; lines are translated lines of the
 //  user's own songs, long ones in phrases of about four words (phrases.js).
@@ -12,7 +12,7 @@
 // ============================================================================
 import { matching, phrases } from "./phrases.js";
 import { SPLIT_RE } from "./util.js";
-import { fold, grade, lowerExact, tokens } from "./practice.js";
+import { fold, tokens } from "./practice.js";
 import { endOfDay, isDue, isStale, localDay, sortQueue } from "./srs.js";
 
 const ROUND = 8, MIN_NEW = 3, MAX_NEW = 5;
@@ -114,49 +114,6 @@ export function afterTurn(turns, known) {
 
 /** The grade for the scheduler. Said right only after a hint, a second try or an earlier miss is not yet "known". */
 export const gradeFor = (known, helped, back) => (!known ? "again" : helped || back ? "shaky" : "known");
-
-function distance(a, b) {
-  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j++) next[j] = a[i - 1] === b[j - 1] ? row[j - 1] : 1 + Math.min(row[j - 1], row[j], next[j - 1]);
-    row = next;
-  }
-  return row[b.length];
-}
-// Speech recognition often mishears an ending.
-const slip = (a, b) => { const n = Math.max(a.length, b.length); return n >= 4 && distance(fold(a), fold(b)) <= (n >= 7 ? 2 : 1); };
-
-function judgeOne(target, given, spoken) {
-  const marks = [];
-  // Between two matching words stand the missing and the extra ones: pair those that are a slip apart.
-  let lost = [], added = [];
-  const flush = () => {
-    for (const m of lost) {
-      const at = spoken ? added.findIndex((x) => slip(m.w, x.w)) : -1;
-      marks.push(at < 0 ? m : { w: m.w, type: "close", heard: added.splice(at, 1)[0].w });
-    }
-    lost = []; added = [];
-  };
-  for (const m of grade(target, given).marks) {
-    if (m.type === "missing") lost.push(m); else if (m.type === "extra") added.push(m); else { flush(); marks.push(m); }
-  }
-  flush();
-  const n = marks.filter((m) => m.type !== "missing").length;
-  return { marks, n, total: marks.length, right: marks.length > 0 && n / marks.length >= 0.75, given, exact: lowerExact(tokens(target).join(" ")) === lowerExact(tokens(given).join(" ")) };
-}
-
-/** Judge an answer. `guesses`: what the recogniser may have heard, or the one text typed. The best guess counts. */
-export function judge(item, guesses, spoken = true) {
-  let best = null;
-  for (const target of new Set(item.accept.filter(Boolean)))
-    for (const g of guesses) {
-      if (!tokens(g).length) continue;
-      const r = judgeOne(target, g, spoken), score = (x) => (x.right ? 10 : 0) + x.n / Math.max(1, x.total) + (x.exact ? 1 : 0);
-      if (!best || score(r) > score(best)) best = r;
-    }
-  return best;
-}
 
 // ---- what was met today, on this device ------------------------------------------
 const KEY = "spiewnik.daily.v1";

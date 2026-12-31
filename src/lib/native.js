@@ -37,19 +37,22 @@ function listen(a) {
   a.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     const w = m && waiting.get(m.id); if (!w) return;
+    if (m.ev) { w.onEvent?.(m.ev); return; }
     waiting.delete(m.id);
     if (m.ok) w.resolve(m.v); else w.reject(Object.assign(new Error(m.err || "error"), { name: m.err || "Error" }));
   };
 }
 
 // Ask the app to do something: resolves with its value, rejects with its error.
-export function nativeCall(m, ...a) {
+export const nativeCall = (m, ...a) => nativeAsk(m, a);
+// The same, for a call that also reports on its way: onEvent gets each step's name.
+export function nativeAsk(m, a, onEvent) {
   const x = app();
   if (!x) return Promise.reject(Object.assign(new Error("not in the app"), { name: "NotSupportedError" }));
   listen(x);
   const id = String(nextId++);
   return new Promise((resolve, reject) => {
-    waiting.set(id, { resolve, reject });
+    waiting.set(id, { resolve, reject, onEvent });
     try { x.postMessage(JSON.stringify({ id, m, a })); }
     catch (e) { waiting.delete(id); reject(e); }
   });

@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import BackButton from "./BackButton.jsx";
-import { afterTurn, around, buildPool, gradeFor, judge, loadToday, pickRound, saveToday } from "../lib/daily.js";
+import { afterTurn, around, buildPool, gradeFor, loadToday, pickRound, saveToday } from "../lib/daily.js";
 import { gradeRow, loadProgressRows, loadVocab, useLearningChanges } from "../lib/learning.js";
 import { listenOnce } from "../lib/listen.js";
+import { judge } from "../lib/marking.js";
 import { nextTap, say, SLOW_RATES, stopSaying } from "../lib/speech.js";
 import { langOf } from "../lib/util.js";
 import { useT } from "../lib/i18nContext.js";
@@ -41,7 +42,7 @@ function Turn({ turn, onDone }) {
   const { item, fresh } = turn;
   const { bcp, name: lang } = langOf(item.language);
   const [said, setSaid] = useState(null);        // the last judged answer
-  const [first, setFirst] = useState(null);      // was the first answer right? That one counts
+  const [first, setFirst] = useState(null);      // the first answer: that one counts
   const [helped, setHelped] = useState(false);
   const [looked, setLooked] = useState(false);   // "Show answer": the learner marks it
   const [typing, setTyping] = useState(false);
@@ -70,13 +71,13 @@ function Turn({ turn, onDone }) {
   const answered = (r) => {
     setSaid(r);
     if (fresh) return;
-    if (first === null) setFirst(r.right);
+    if (first === null) setFirst(r);
     if (!r.right) speak();
   };
   const onSay = () => {
     if (ear) { hearing.current?.finish(); return; }
     sayNo.current++; stopSaying(); setNote(null); setEar("starting");
-    const h = hearing.current = listenOnce({ bcp, tr: t, onState: setEar });
+    const h = hearing.current = listenOnce({ bcp, expect: item.accept.filter(Boolean), tr: t, onState: setEar });
     h.heard.then((texts) => { const r = texts && judge(item, texts); setEar(null); if (r) answered(r); else if (texts) setNote("earSilence"); },
       (e) => { setEar(null); if (e.message === "cap") setTyping(true); else { setNote(e.message); if (e.message === "earNone") setTyping(true); } });
   };
@@ -84,9 +85,10 @@ function Turn({ turn, onDone }) {
   const reveal = () => { hearing.current?.cancel(); setEar(null); setTyping(false); setLooked(true); speak(); };
 
   const right = !!said?.right;
+  const passed = right || !!said?.near || !!first?.right || !!first?.near; // partly right is enough to go on, but it comes sooner
   const sayButton = (
     <button className={"pracbtn" + (right ? "" : " on")} onClick={onSay} disabled={ear === "checking"}>
-      {ear === "live" ? t("dailyListening") : said ? t("dailySayAgain") : t("dailySay")}
+      {ear === "live" ? t("dailyListening") : ear === "starting" ? t("getReady") : said ? t("dailySayAgain") : t("dailySay")}
     </button>
   );
   return (
@@ -95,7 +97,7 @@ function Turn({ turn, onDone }) {
       {!open && <p className="dailyask">{t(item.ctx ? "dailyAskPart" : "dailyAsk", { lang })}</p>}
       <div className={"pracline" + (item.kind === "word" ? " big" : "")} lang={open ? bcp : undefined}>
         {!open ? item.cue : said ? said.marks.map((m, i) => (
-          <span key={i} className={m.type === "exact" ? "wok" : m.type === "missing" ? "wno" : "wdia"}>{m.w}{" "}</span>
+          <span key={i} className={m.type === "missing" ? "wmiss" : m.type === "near" ? "wdia" : "wok"}>{m.w}{" "}</span>
         )) : item.pl}
       </div>
       {open && <div className="pracen">{item.cue}</div>}
@@ -106,7 +108,7 @@ function Turn({ turn, onDone }) {
         {ear === "live" && <p className="cfb dia">{t("speakNow")}</p>}
         {ear === "checking" && <p className="cfb dia">{t("checking")}</p>}
         {!ear && said && (<>
-          <p className={"cfb " + (right ? "ok" : "no")}>{right ? t("clozeRight") : t("dailyNotQuite")}{said.total > 1 ? " " + t("dailyWords", { n: said.n, m: said.total }) : ""}</p>
+          <p className={"cfb " + (right ? "ok" : "dia")}>{t(right ? (said.n === said.total ? "clozeRight" : "dailyGood") : said.near ? "dailyNear" : "dailyNotQuite")}</p>
           {!said.exact && <p className="pracheard">{t("dailyHeard", { heard: said.given })}</p>}
         </>)}
         {!ear && note && <p className="pracnote">{t(note)}</p>}
@@ -139,7 +141,7 @@ function Turn({ turn, onDone }) {
           <button className="pracbtn" onClick={reveal}>{t("clozeReveal")}</button>
         </>) : (<>
           {!right && <button className="pracbtn" onClick={() => onDone(true, helped)}>{t("dailyWasRight")}</button>}
-          <button className={"pracbtn" + (right ? " on" : "")} ref={goOn} onClick={() => onDone(first || right, helped || !first)}>{t("dailyGo")}</button>
+          <button className={"pracbtn" + (right ? " on" : "")} ref={goOn} onClick={() => onDone(passed, helped || !first?.right)}>{t("dailyGo")}</button>
         </>)}
       </div>
     </div>

@@ -448,6 +448,7 @@
 .prac.daily{ width:100%; flex:1; display:flex; flex-direction:column; padding-bottom:22px; }
 .daily .pracline.big{ font-size:clamp(28px,10vw,40px); line-height:1.2; overflow-wrap:anywhere; }
 .daily .pracbtn{ min-height:48px; padding:0 20px; } .daily .pracbtns{ margin:20px 0 0; }
+.daily .wok{ color:#8fd49a; } .daily .wdia{ color:#f0c46a; text-decoration:none; } .daily .wmiss{ color:#f3ede1; }
 .dailyask{ text-align:center; font-size:15px; color:var(--mist); margin:18px 0 0; }
 .dailyctx{ font-family:var(--serif); font-size:21px; line-height:1.4; color:#eef1f6; text-align:center; margin-top:20px; text-wrap:balance; } .dailyctx b{ color:var(--rose); font-weight:500; }
 .dailyhole{ display:inline-block; width:74px; border-bottom:2px solid var(--rose); }
