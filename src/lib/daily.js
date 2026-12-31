@@ -3,21 +3,24 @@
 //  judged. Pure functions only, so they run under plain node for tests.
 //
 //  Words are the ones saved to Vocab; lines are translated lines of the
-//  user's own songs. Something new is heard and repeated first, then asked
+//  user's own songs, long ones in phrases of about four words (phrases.js).
+//  Something new is heard and repeated first, then asked
 //  from its meaning. A missed one comes back at the end of the round.
 //  A second round on the same day never starts again with the same items
 //  (Martin, 30 Dec 2026): what was met or answered today stays out unless it
 //  was missed.
 // ============================================================================
+import { matching, phrases } from "./phrases.js";
 import { SPLIT_RE } from "./util.js";
 import { fold, grade, lowerExact, tokens } from "./practice.js";
 import { endOfDay, isDue, isStale, localDay, sortQueue } from "./srs.js";
 
 const ROUND = 8, MIN_NEW = 3, MAX_NEW = 5;
-const LONGEST_LINE = 8; // words: more is too much to say from memory
 
 /** Saved words share the line_progress table: song_id "vocab:<id>", line 0. */
 export const vocabRowId = (id) => "vocab:" + id;
+/** So do the phrases of a long line: song_id "<song>#<n>", and the line's own number. */
+export const partRowId = (songId, n) => songId + "#" + n;
 export const rowKey = (songId, idx) => songId + "|" + idx;
 
 /** The meaning to ask with: the first sense, without notes in brackets, which often quote the answer. */
@@ -52,18 +55,25 @@ export function buildPool({ songs = [], vocab = [], recent = [] }) {
     const en = (s.en || "").split(SPLIT_RE);
     return (s.pl || "").split(SPLIT_RE).map((raw, idx) => {
       const pl = raw.trim(), cue = (en[idx] || "").trim(), t = tokens(pl).map(fold);
-      if (!pl || !cue || fold(cue) === fold(pl)) return null;
-      return {
-        kind: "line", key: rowKey(String(s.id), idx), songId: String(s.id), idx, pl, accept: [pl], cue, line: "", title: s.title || "", language: s.language || "",
-        fit: new Set(t).size > 1 && t.length <= LONGEST_LINE && !/^[[(]/.test(pl),
-      };
-    }).filter(Boolean);
+      if (!pl || !cue || fold(cue) === fold(pl)) return [];
+      const id = String(s.id), whole = rowKey(id, idx), fit = new Set(t).size > 1 && !/^[[(]/.test(pl);
+      const one = { kind: "line", idx, whole, line: "", title: s.title || "", language: s.language || "" };
+      const pieces = phrases(pl, s.language);
+      if (pieces.length === 1) return [{ ...one, key: whole, songId: id, pl, accept: [pl], cue, fit }];
+      const cues = matching(pieces, cue);
+      return pieces.map((p, n) => ({
+        ...one, key: rowKey(partRowId(id, n), idx), songId: partRowId(id, n), pl: p, accept: [p], cue: cues ? cues[n] : cue,
+        ctx: [pieces.slice(0, n).join(" ") + (n ? " " : ""), p, (n < pieces.length - 1 ? " " : "") + pieces.slice(n + 1).join(" ")],
+        fit: fit && new Set(tokens(p).map(fold)).size > 1,
+      }));
+    }).flat();
   });
   return { words, lines };
 }
 
 /**
  * The next round: what is due (missed ones first), then something new, two words to each line while both last.
+ * The phrases of one line are met together, in order.
  * `rows` are line_progress rows; `seen` holds the keys met or answered today on this device.
  */
 export function pickRound({ words, lines }, rows, seen = new Set(), now = new Date()) {
@@ -73,6 +83,8 @@ export function pickRound({ words, lines }, rows, seen = new Set(), now = new Da
     const i = items.get(rowKey(String(r.song_id), r.line_idx));
     if (i && !isStale(r, i.pl)) known.set(i.key, r);
   }
+  // A long line marked "known" in the song (Study mode) isn't taught again in phrases
+  const mastered = new Set(rows.filter((r) => r.state === "known").map((r) => rowKey(String(r.song_id), r.line_idx)));
   const today = localDay(now), until = endOfDay(now);
   const texts = new Set(); // a chorus comes up once
   const once = (i) => { const f = tokens(i.pl).map(fold).join(" "); if (texts.has(f)) return false; texts.add(f); return true; };
@@ -83,9 +95,13 @@ export function pickRound({ words, lines }, rows, seen = new Set(), now = new Da
   }).map(([key, r]) => ({ ...r, key }))).map((r) => items.get(r.key)).filter(once).slice(0, ROUND - MIN_NEW);
   for (const key of known.keys()) once(items.get(key));
 
-  const fresh = (list) => list.filter((i) => i.fit && !known.has(i.key) && !seen.has(i.key) && once(i));
+  const fresh = (list) => list.filter((i) => i.fit && !known.has(i.key) && !(i.ctx && mastered.has(i.whole)) && !seen.has(i.key) && once(i));
   const w = fresh(words), l = fresh(lines), want = Math.min(MAX_NEW, ROUND - due.length), news = [];
-  while (news.length < want && (w.length || l.length)) news.push(((news.length % 3 === 2 && l.length) || !w.length ? l : w).shift());
+  for (let run = 0; news.length < want && (w.length || l.length);) {
+    if (w.length && (run < 2 || !l.length)) { news.push(w.shift()); run++; continue; }
+    const { whole } = l[0]; run = 0;
+    while (news.length < want && l.length && l[0].whole === whole) news.push(l.shift());
+  }
   return [...due.map((item) => ({ item, fresh: false, row: known.get(item.key) })), ...news.map((item) => ({ item, fresh: true, row: null }))];
 }
 
@@ -127,7 +143,7 @@ function judgeOne(target, given, spoken) {
   }
   flush();
   const n = marks.filter((m) => m.type !== "missing").length;
-  return { marks, n, total: marks.length, right: marks.length > 0 && n / marks.length >= 0.8, given, exact: lowerExact(tokens(target).join(" ")) === lowerExact(tokens(given).join(" ")) };
+  return { marks, n, total: marks.length, right: marks.length > 0 && n / marks.length >= 0.75, given, exact: lowerExact(tokens(target).join(" ")) === lowerExact(tokens(given).join(" ")) };
 }
 
 /** Judge an answer. `guesses`: what the recogniser may have heard, or the one text typed. The best guess counts. */

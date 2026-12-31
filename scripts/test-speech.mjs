@@ -1,7 +1,7 @@
 // Practice → Listen (src/lib/speech.js): the app's voice, the browser's voice, and a reason whenever neither speaks.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { nextTap, say, stopSaying } from "../src/lib/speech.js";
+import { nextTap, say, SLOW_RATES, stopSaying } from "../src/lib/speech.js";
 
 let n = 0;
 const t = async (name, f) => { await f(); n++; console.log("ok  " + name); };
@@ -22,6 +22,9 @@ const PL = { lang: "pl_PL", name: "Polish" };
 await t("Listen: one tap normal, two 0.75, three or more 0.5, and a pause starts again", () => {
   let s = null; const rates = [0, 300, 600, 900, 2000, 2250].map((at) => (s = nextTap(s, at)).rate);
   assert.deepEqual(rates, [1, 0.75, 0.5, 0.5, 1, 0.75]);
+});
+await t("Five minutes today: 0.75, then a half, then a third", () => {
+  let s = null; assert.deepEqual([0, 300, 600, 900, 2000].map((at) => (s = nextTap(s, at, SLOW_RATES)).rate), [0.75, 0.5, 0.33, 0.33, 0.75]);
 });
 await t("app: the line, language and speed go to the app's voice", async () => {
   inApp(() => ({ ok: true, v: null }));

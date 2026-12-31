@@ -19,3 +19,10 @@ A daily round from the user's saved words and the translated lines of their song
 
 ## Not tried
 A real phone, a real voice, and Polish recognition of single words.
+
+## Slower and shorter (Martin, 31 Dec, after trying 2.0.5)
+"The phrases are coming too quick and they are too long." Website code only, so no new Play version.
+- Speeds here are 0.75, 0.5 and 0.33 for one, two and three taps (`SLOW_RATES` in `src/lib/speech.js`); something new is read at 0.75. Practice keeps 1, 0.75, 0.5. How clear the phone's voice is at 0.33 has not been heard here.
+- `src/lib/phrases.js` cuts lines of more than five words into phrases of two to five, about four, at the line's own pauses or before a joining word. Each phrase is an item of its own: `song_id` `<song>#<n>` in `line_progress`.
+- A phrase is asked with the meaning of the whole line and the rest of the Polish line on the screen, unless both languages pause equally often: then it gets its own part of the translation.
+- Three words of four now count as right (was four of five), because the phrases are shorter.
