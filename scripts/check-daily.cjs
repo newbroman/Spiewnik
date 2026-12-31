@@ -12,7 +12,7 @@ const songs = [{ id: "s1", language: "Polish", artist: "Test", title: "Światło
 const vocab = [["światło", "light (światło, n.)", 0], ["mgła", "mist", 1], ["domu", "home", 2], ["śnieg", "snow", 4], ["las", "forest", 5], ["zegar", "clock", 6]]
   .map(([word, gloss, l], i) => ({ id: i + 1, user_id: "u1", word, lemma: word, gloss, song_id: "s1", line: pl[l], language: "Polish", created_at: "2026-01-01T00:00:00Z" }));
 
-async function open(b, { app = "2.0.5", db = [] } = {}) {
+async function open(b, { app = "2.0.5", db = [], words = vocab, library = songs } = {}) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: "block", reducedMotion: "reduce" });
   const p = await ctx.newPage(); p.setDefaultTimeout(5000);
   p.on("pageerror", (e) => { throw e; });
@@ -32,8 +32,8 @@ async function open(b, { app = "2.0.5", db = [] } = {}) {
   await p.route(/supabase\.co/, (r) => {
     const u = r.request().url(), get = r.request().method() === "GET";
     if (u.includes("/auth/v1/user")) return r.fulfill({ json: user });
-    if (u.includes("/rest/v1/songs")) return r.fulfill({ json: get ? songs : [] });
-    if (u.includes("/rest/v1/vocab")) return r.fulfill({ json: vocab });
+    if (u.includes("/rest/v1/songs")) return r.fulfill({ json: get ? library : [] });
+    if (u.includes("/rest/v1/vocab")) return r.fulfill({ json: words });
     if (u.includes("/rest/v1/profiles")) return r.fulfill({ json: [{ target_lang: "English" }] });
     if (u.includes("/rest/v1/line_progress") && !get) {
       const row = r.request().postDataJSON(), i = db.findIndex((x) => x.song_id === row.song_id && x.line_idx === row.line_idx);
@@ -61,7 +61,7 @@ const meet = async (p) => { const met = []; while (!(await p.locator(".dailyask"
     await test("the first page offers a round", async () => { assert.match(await p.locator(".dailycard p").innerText(), /^5 new/); await shot(p, "1-home"); });
     await test("a new word is read aloud and nothing is saved for it", async () => {
       await p.locator(".dailycard button").click(); assert.equal(await main(p), "światło");
-      assert.deepEqual(await p.evaluate(() => window.calls.find((c) => c[0] === "speak")), ["speak", "światło", "pl-PL", 1]);
+      assert.deepEqual(await p.evaluate(() => window.calls.find((c) => c[0] === "speak")), ["speak", "światło", "pl-PL", 0.75]);
       await shot(p, "2-new"); await say(p, ["światło"]); await p.getByText("Correct!").waitFor();
       first = await meet(p); assert.equal(first.length, 5); assert.equal(db.length, 0);
     });
@@ -92,6 +92,18 @@ const meet = async (p) => { const met = []; while (!(await p.locator(".dailyask"
       await p.goBack(); await p.locator(".dailycard").getByText("Done for today.").waitFor();
     });
     await ctx.close();
+    await test("a long line comes in phrases; three quick taps play it at a third", async () => {
+      const library = [{ ...songs[0], title: "Przykład", pl: "Wieczorem wracam sama do domu przez ciemny las", en: "In the evening I walk home alone through a dark wood" }];
+      const o = await open(b, { words: [], library }); await o.p.locator(".dailycard button").click();
+      assert.equal(await main(o.p), "Wieczorem wracam sama"); await shot(o.p, "7-phrase");
+      await o.p.evaluate(() => { const x = [...document.querySelectorAll(".daily .pracbtns button")][0]; x.click(); x.click(); x.click(); });
+      assert.deepEqual(await o.p.evaluate(() => window.calls.filter((c) => c[0] === "speak").map((c) => c[3])), [0.75, 0.75, 0.5, 0.33]);
+      await foot(o.p, "Go on"); await foot(o.p, "Go on"); await o.p.getByText("Say the missing part in Polish").waitFor(); await shot(o.p, "8-part");
+      assert.ok(!(await o.p.locator(".daily").innerText()).includes("Wieczorem"));
+      await say(o.p, ["wieczorem wracam sama"]); await o.p.getByText("Correct!").waitFor(); await foot(o.p, "Go on");
+      await say(o.p, ["do domu przez ciemny las"]); await o.p.getByText("Correct!").waitFor(); await foot(o.p, "Go on");
+      await o.p.getByText("Well done!").waitFor(); assert.deepEqual(o.db.map((r) => [r.song_id, r.line_idx]), [["s1#0", 0], ["s1#1", 0]]); await o.ctx.close();
+    });
     await test("an older app or a browser that can't hear offers typing", async () => {
       for (const app of ["2.0.4", null]) {
         const o = await open(b, { app }); await o.p.addInitScript(() => {}); await o.p.evaluate(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; window.SpeechRecognition = window.webkitSpeechRecognition = undefined; });

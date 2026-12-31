@@ -3,7 +3,7 @@ import BackButton from "./BackButton.jsx";
 import { afterTurn, around, buildPool, gradeFor, judge, loadToday, pickRound, saveToday } from "../lib/daily.js";
 import { gradeRow, loadProgressRows, loadVocab, useLearningChanges } from "../lib/learning.js";
 import { listenOnce } from "../lib/listen.js";
-import { nextTap, say, stopSaying } from "../lib/speech.js";
+import { nextTap, say, SLOW_RATES, stopSaying } from "../lib/speech.js";
 import { langOf } from "../lib/util.js";
 import { useT } from "../lib/i18nContext.js";
 
@@ -50,9 +50,9 @@ function Turn({ turn, onDone }) {
   const [note, setNote] = useState(null);        // why nothing was heard or spoken: an i18n key
   const tap = useRef(null), hearing = useRef(null), sayNo = useRef(0), goOn = useRef(null);
   const open = fresh || looked || !!said;
-  const parts = useMemo(() => (item.kind === "word" ? around(item.line, item.pl) : null), [item]);
+  const parts = useMemo(() => item.ctx || (item.kind === "word" ? around(item.line, item.pl) : null), [item]);
 
-  const speak = (rate = 1) => {
+  const speak = (rate = SLOW_RATES[0]) => {
     const n = ++sayNo.current;
     say(item.pl, bcp, rate).then(() => { if (n === sayNo.current) setNote(null); }, (e) => { if (n === sayNo.current) setNote(e.message); });
   };
@@ -64,7 +64,7 @@ function Turn({ turn, onDone }) {
 
   const onListen = () => {
     if (!open) setHelped(true);
-    tap.current = nextTap(tap.current, Date.now());
+    tap.current = nextTap(tap.current, Date.now(), SLOW_RATES);
     speak(tap.current.rate);
   };
   const answered = (r) => {
@@ -92,7 +92,7 @@ function Turn({ turn, onDone }) {
   return (
     <div className="prac daily">
       {open && item.title && <p className="revsrc">{item.title}</p>}
-      {!open && <p className="dailyask">{t("dailyAsk", { lang })}</p>}
+      {!open && <p className="dailyask">{t(item.ctx ? "dailyAskPart" : "dailyAsk", { lang })}</p>}
       <div className={"pracline" + (item.kind === "word" ? " big" : "")} lang={open ? bcp : undefined}>
         {!open ? item.cue : said ? said.marks.map((m, i) => (
           <span key={i} className={m.type === "exact" ? "wok" : m.type === "missing" ? "wno" : "wdia"}>{m.w}{" "}</span>
@@ -100,7 +100,7 @@ function Turn({ turn, onDone }) {
       </div>
       {open && <div className="pracen">{item.cue}</div>}
       {parts && (
-        <div className="dailyctx" lang={bcp}>{parts[0]}{open ? <b>{parts[1]}</b> : <span className="dailyhole" role="img" aria-label={t("dailyGap")} />}{parts[2]}</div>
+        <div className="dailyctx" lang={bcp}>{parts[0]}{open ? <b>{parts[1]}</b> : <span className="dailyhole" role="img" aria-label={t(item.ctx ? "dailyGapPart" : "dailyGap")} />}{parts[2]}</div>
       )}
       <div className="dailyfb" role="status">
         {ear === "live" && <p className="cfb dia">{t("speakNow")}</p>}
@@ -126,7 +126,7 @@ function Turn({ turn, onDone }) {
           {!open && !typing && <button className="pracbtn" onClick={() => { hearing.current?.cancel(); setEar(null); setTyping(true); }}>{t("dailyType")}</button>}
         </div>
       )}
-      {fresh && !said && <p className="prachint">{t("slowHint")}</p>}
+      {fresh && !said && <p className="prachint">{t("dailySlowHint")}</p>}
 
       <div className="dailyfoot">
         {looked ? (<>

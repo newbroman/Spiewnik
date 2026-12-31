@@ -1,6 +1,7 @@
 // "Five minutes today": node scripts/test-daily.mjs
 import assert from "node:assert/strict";
 import { afterTurn, around, buildPool, cueOf, gradeFor, judge, pickRound } from "../src/lib/daily.js";
+import { matching, phrases } from "../src/lib/phrases.js";
 import { schedule } from "../src/lib/srs.js";
 
 let passed = 0;
@@ -27,7 +28,28 @@ test("a first round has new words and lines, two to one, and nothing unfit", () 
   const r = pickRound(pool, [], new Set(), now);
   assert.deepEqual(keys(r), ["vocab:1|0", "vocab:2|0", "s1|0", "vocab:3|0", "vocab:4|0"]);
   const only = pickRound({ words: [], lines: pool.lines }, [], new Set(), now);
-  assert.deepEqual(keys(only), ["s1|0", "s1|1", "s1|4", "s2|0"]);   // the chorus once, no la la la, no heading, not too long
+  assert.deepEqual(keys(only), ["s1|0", "s1|1", "s1|4", "s1#0|7", "s1#1|7"]);   // the chorus once, no la la la, no heading, the long line in phrases
+});
+test("a long line is cut into phrases of about four words, at its own pauses", () => {
+  const cut = (s) => phrases(s, "Polish").join(" | ");
+  assert.equal(cut("raz dwa trzy cztery pięć sześć siedem osiem"), "raz dwa trzy cztery | pięć sześć siedem osiem");
+  assert.equal(cut("Zostaw mi światło w oknie"), "Zostaw mi światło w oknie");
+  assert.equal(cut("Nie rzucim ziemi, skąd nasz ród"), "Nie rzucim ziemi, | skąd nasz ród");
+  assert.equal(cut("Co nam obca przemoc wzięła, szablą odbierzemy"), "Co nam obca przemoc wzięła, | szablą odbierzemy");
+  assert.equal(cut("Wieczorem wracam sama do domu przez ciemny las"), "Wieczorem wracam sama | do domu przez ciemny las");
+  for (let n = 6; n < 40; n++) { const p = phrases(Array(n).fill("słowo").join(" "), "Polish"); assert.ok(p.every((x) => { const k = x.split(" ").length; return k >= 2 && k <= 5; }), n + ""); }
+});
+test("each phrase gets its own meaning only where both lines pause alike", () => {
+  const p = phrases("Jeszcze Polska nie zginęła, kiedy my żyjemy", "Polish");
+  assert.deepEqual(matching(p, "Poland has not yet perished, so long as we live"), ["Poland has not yet perished,", "so long as we live"]);
+  assert.equal(matching(p, "Poland has not perished while we live"), null);
+  const parts = buildPool({ songs: [{ id: "x", language: "Polish", pl: "Wieczorem wracam sama do domu przez ciemny las", en: "In the evening I walk home alone through a dark wood" }] }).lines;
+  assert.deepEqual(parts.map((i) => [i.key, i.cue]), [["x#0|0", "In the evening I walk home alone through a dark wood"], ["x#1|0", "In the evening I walk home alone through a dark wood"]]);
+  assert.deepEqual(parts[1].ctx, ["Wieczorem wracam sama ", "do domu przez ciemny las", ""]);
+});
+test("a long line known in the song is not taught again in phrases", () => {
+  const r = pickRound({ words: [], lines: pool.lines }, [{ song_id: "s1", line_idx: 7, line_text: lines[7], state: "known", due_at: tomorrow.toISOString() }], new Set(), now);
+  assert.ok(!keys(r).some((k) => k.includes("#")));
 });
 test("the song opened last comes first", () => assert.equal(buildPool({ songs, vocab: [], recent: ["s2"] }).lines[0].songId, "s2"));
 test("a second round on the same day starts with others", () => {
