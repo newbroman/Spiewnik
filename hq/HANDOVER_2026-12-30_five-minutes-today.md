@@ -29,6 +29,7 @@ A real phone, a real voice, and Polish recognition of single words.
 
 ## Gentler marking, and hearing the learner better (Martin, 31 Dec, after trying it on the Doogee)
 "spiewnik still feels harsh in its marking, TBH I couldnt get the pronunciation right on the doogee"; nearly every phrase was marked wrong.
+PR 26, merged on his yes 31 Dec 13:21 UTC; 2.0.6 (9) on Internal testing since 13:25 UTC (Release run 52972194573).
 - `src/lib/marking.js` now marks: spoken words by their sound (Polish sound-alikes count as one), any of the phone's guesses may supply a word, short words weigh little, about 60% of a phrase is right. "Nearly" (30%) also passes but comes back sooner. Typed answers go by letters. Tests in `scripts/test-daily.mjs`.
 - "Speak now" used to show at once, before the microphone was on. It now waits for the phone: 2.0.6 says when it is ready (`{id, ev: "ready"}`, `nativeAsk` in `src/lib/native.js`); for 2.0.5 the page waits a second.
 - 2.0.6 (9), `Ear.kt`: the right answers are given to the speech service (`EXTRA_BIASING_STRINGS`, Android 13 and later), which leans it towards them; a two-second pause is asked for; what was half understood is used. A phone's speech service may ignore any of these.
