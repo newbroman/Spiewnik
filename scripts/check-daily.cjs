@@ -26,6 +26,8 @@ async function open(b, { app = "2.0.6", db = [], words = vocab, library = songs 
       const answer = (o) => setTimeout(() => window.SpiewnikApp.onmessage({ data: JSON.stringify({ id, ...o }) }), 30);
       if (m === "listen" && app >= "2.0.6" && a.length > 1) window.SpiewnikApp.onmessage({ data: JSON.stringify({ id, ev: "ready" }) });
       if (!known.includes(m)) answer({ ok: false, err: "NotSupportedError" });
+      else if (m === "listen" && window.hear === "wait") window.open1 = () => answer({ ok: false, err: "cancelled" });
+      else if (m === "listenCancel") { answer({ ok: true, v: null }); window.open1?.(); }
       else if (m === "listen") answer(typeof window.hear === "string" ? { ok: false, err: window.hear } : { ok: true, v: window.hear });
       else answer({ ok: true, v: null });
     } };
@@ -60,11 +62,20 @@ const meet = async (p) => { const met = []; while (!(await p.locator(".dailyask"
   try {
     const { ctx, p, db } = await open(b); let first;
     await test("the first page offers a round", async () => { assert.match(await p.locator(".dailycard p").innerText(), /^5 new/); await shot(p, "1-home"); });
-    await test("a new word is read aloud and nothing is saved for it", async () => {
+    await test("nothing is spoken until a tap; then the next new word is read aloud, and nothing is saved", async () => {
       await p.locator(".dailycard button").click(); assert.equal(await main(p), "światło");
-      assert.deepEqual(await p.evaluate(() => window.calls.find((c) => c[0] === "speak")), ["speak", "światło", "pl-PL", 0.75]);
+      const spoken = () => p.evaluate(() => window.calls.filter((c) => c[0] === "speak"));
+      await p.waitForTimeout(300); assert.deepEqual(await spoken(), []);
+      await p.locator(".daily .pracbtns button").first().click(); assert.deepEqual(await spoken(), [["speak", "światło", "pl-PL", 0.75]]);
       await shot(p, "2-new"); await say(p, ["światło"]); await p.getByText("Correct!").waitFor();
       first = await meet(p); assert.equal(first.length, 5); assert.equal(db.length, 0);
+      assert.deepEqual((await spoken()).map((c) => c[1]), first);
+    });
+    await test("Listen stops the microphone before the phone speaks", async () => {
+      const q = await open(b); await q.p.locator(".dailycard button").click(); await say(q.p, "wait"); await q.p.getByText("Speak now").first().waitFor();
+      await q.p.locator(".daily .pracbtns button").first().click(); await q.p.locator(".daily .pracbtns button", { hasText: "Say it" }).waitFor();
+      const did = (await q.p.evaluate(() => window.calls.map((c) => c[0]))).filter((m) => /^listen|^speak$/.test(m));
+      assert.deepEqual(did, ["listen", "listenCancel", "speak"]); await say(q.p, ["światło"]); await q.p.getByText("Correct!").waitFor(); await q.ctx.close();
     });
     await test("from memory: only the meaning and the line with a gap", async () => {
       assert.equal(await main(p), "light"); const all = await p.locator(".daily").innerText();
@@ -98,7 +109,7 @@ const meet = async (p) => { const met = []; while (!(await p.locator(".dailyask"
       const o = await open(b, { words: [], library }); await o.p.locator(".dailycard button").click();
       assert.equal(await main(o.p), "Wieczorem wracam sama"); await shot(o.p, "7-phrase");
       await o.p.evaluate(() => { const x = [...document.querySelectorAll(".daily .pracbtns button")][0]; x.click(); x.click(); x.click(); });
-      assert.deepEqual(await o.p.evaluate(() => window.calls.filter((c) => c[0] === "speak").map((c) => c[3])), [0.75, 0.75, 0.5, 0.33]);
+      assert.deepEqual(await o.p.evaluate(() => window.calls.filter((c) => c[0] === "speak").map((c) => c[3])), [0.75, 0.5, 0.33]);
       await foot(o.p, "Go on"); await foot(o.p, "Go on"); await o.p.getByText("Say the missing part in Polish").waitFor(); await shot(o.p, "8-part");
       assert.ok(!(await o.p.locator(".daily").innerText()).includes("Wieczorem"));
       await say(o.p, ["wieczorem wracam sama"]); await o.p.getByText("Correct!").waitFor(); await foot(o.p, "Go on");

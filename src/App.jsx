@@ -546,7 +546,7 @@ export default function App() {
       )}
       {view === "practice" && cur && <Practice song={cur} onBack={() => back("reader")} />}
       {/* ---- reader & learning ---- */}
-      {view === "daily" && !loading && <Daily songs={songs} recent={recentIds} onBack={() => back()} />}
+      {view === "daily" && (!loading || songs.length > 0) && <Daily songs={songs} recent={recentIds} onBack={() => back()} />}
       {view === "review" && (
         <Review songs={songs} onBack={() => back()} onOpenSong={(id) => go("reader", { id })} />
       )}

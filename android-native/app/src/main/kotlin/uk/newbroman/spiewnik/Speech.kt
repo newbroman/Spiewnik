@@ -24,10 +24,11 @@ class Speech(private val a: Activity) {
     private var next: Line? = null                       // waits for the engine to start
     private val started = HashMap<String, (Boolean, Any?) -> Unit>()
     private var count = 0
+    private var away = false                             // the app is not in front: nothing is spoken
 
     fun speak(text: String, lang: String, rate: Double, done: (Boolean, Any?) -> Unit) {
         val line = Line(text.take(TextToSpeech.getMaxSpeechInputLength() - 1), lang, rate.toFloat().coerceIn(0.2f, 2f), done)
-        if (line.text.isBlank()) { done(true, null); return }
+        if (away || line.text.isBlank()) { done(true, null); return }
         if (ready) { say(line); return }
         next?.done?.invoke(true, null)
         next = line
@@ -69,6 +70,8 @@ class Speech(private val a: Activity) {
 
     private fun answer(id: String, ok: Boolean, err: Any?) { main.post { started.remove(id)?.invoke(ok, err) } }
 
+    fun pause() { away = true; stop() }
+    fun resume() { away = false }
     fun stop() { next?.done?.invoke(true, null); next = null; if (ready) tts?.stop() }
     fun destroy() { next = null; started.clear(); tts?.shutdown(); tts = null; ready = false }
 }

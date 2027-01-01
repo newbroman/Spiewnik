@@ -181,7 +181,7 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); web.saveState(out) }
     // "spiewnik-resume": the page learns the app is in front again, e.g. back from Google sign-in in a browser tab
-    override fun onResume() { super.onResume(); web.onResume(); web.evaluateJavascript("document.dispatchEvent(new Event('spiewnik-resume'))", null) }
+    override fun onResume() { super.onResume(); bridge.resume(); web.onResume(); web.evaluateJavascript("document.dispatchEvent(new Event('spiewnik-resume'))", null) }
     override fun onPause() { super.onPause(); bridge.pause(); web.onPause(); CookieManager.getInstance().flush() }
     override fun onDestroy() { bridge.destroy(); web.destroy(); super.onDestroy() }
 

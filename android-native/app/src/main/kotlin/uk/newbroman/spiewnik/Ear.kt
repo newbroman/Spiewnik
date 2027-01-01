@@ -92,5 +92,8 @@ class Ear(private val a: MainActivity) {
         done?.invoke(ok, v)
     }
 
-    private companion object { const val WAIT = 8000L; const val PAUSE = 2000L }
+    private companion object { const val WAIT = 8000L
+        /** An Int, not a Long: Google's service ignores a Long here and uses 0 (seen in the Ulefone's log, 1 Jan 2027). */
+        const val PAUSE = 2000
+    }
 }

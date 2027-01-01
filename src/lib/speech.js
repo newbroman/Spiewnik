@@ -48,6 +48,7 @@ function browserSay(text, lang, rate, missing) {
 }
 
 export async function say(text, lang, rate) {
+  if (typeof document !== "undefined" && document.visibilityState === "hidden") return; // nobody is looking: stay quiet
   if (!isNativeApp()) return browserSay(text, lang, rate, "sayNoBrowser");
   try { await nativeCall("speak", text, lang, rate); }
   catch (e) {
