@@ -74,6 +74,7 @@ class AppBridge(private val a: MainActivity) : WebViewCompat.WebMessageListener 
 
     private fun jsonList(j: JSONArray?): List<String> = if (j == null) emptyList() else (0 until j.length()).map { j.getString(it) }
 
-    fun pause() { speech.stop(); ear.pause() }
+    fun pause() { speech.pause(); ear.pause() }
+    fun resume() { speech.resume() }
     fun destroy() { ear.cancel(); billing.destroy(); speech.destroy() }
 }

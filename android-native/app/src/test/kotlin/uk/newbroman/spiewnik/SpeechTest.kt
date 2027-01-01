@@ -30,6 +30,14 @@ class SpeechTest {
         assertEquals(listOf("Dziwny jest ten świat"), s.spokenTextList)
         assertEquals(listOf<Pair<Boolean, Any?>>(true to null, true to null), answers)
     }
+    @Test fun saysNothingWhileTheAppIsNotInFront() {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.forLanguageTag("pl-PL"))
+        listen("przed"); speech.pause()
+        val s = engine(TextToSpeech.SUCCESS); listen("w tle"); idle()
+        assertEquals(emptyList<String>(), s.spokenTextList)
+        speech.resume(); listen("po"); idle()
+        assertEquals(listOf("po"), s.spokenTextList)
+    }
     @Test fun noVoiceForTheLanguage() {
         listen("a"); engine(TextToSpeech.SUCCESS)
         assertEquals(listOf<Pair<Boolean, Any?>>(false to "no_voice"), answers)

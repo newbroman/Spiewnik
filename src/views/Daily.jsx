@@ -37,7 +37,7 @@ export function DailyCard({ songs, recent, onStart }) {
 }
 
 // ---- One word or line ----------------------------------------------------------
-function Turn({ turn, onDone }) {
+function Turn({ turn, aloud, onDone }) {
   const t = useT();
   const { item, fresh } = turn;
   const { bcp, name: lang } = langOf(item.language);
@@ -58,7 +58,7 @@ function Turn({ turn, onDone }) {
     say(item.pl, bcp, rate).then(() => { if (n === sayNo.current) setNote(null); }, (e) => { if (n === sayNo.current) setNote(e.message); });
   };
   useEffect(() => {
-    if (fresh) speak();
+    if (fresh && aloud) speak();
     return () => { sayNo.current++; stopSaying(); hearing.current?.cancel(); };
   }, []);
   useEffect(() => { if (said?.right || looked) goOn.current?.focus({ preventScroll: true }); }, [said, looked]);
@@ -154,10 +154,11 @@ export default function Daily({ songs, recent, onBack }) {
   const [turns, setTurns] = useState(null);      // null = loading
   const [tally, setTally] = useState({ asked: 0, right: 0, steps: 0 });
   const [unsaved, setUnsaved] = useState(false);
+  const tapped = useRef(false);                  // the voice never starts by itself: a round's first phrase waits for Listen (Martin, 1 Jan 2027)
   const rows = useRef(new Map());                // the newest progress row of each item in this round
 
   const start = () => {
-    setTurns(null); setTally({ asked: 0, right: 0, steps: 0 }); setUnsaved(false); rows.current = new Map();
+    tapped.current = false; setTurns(null); setTally({ asked: 0, right: 0, steps: 0 }); setUnsaved(false); rows.current = new Map();
     loadRound(songs, recent).then(setTurns).catch(() => setTurns([]));
   };
   useEffect(start, []);
@@ -165,6 +166,7 @@ export default function Daily({ songs, recent, onBack }) {
   const turn = turns && turns[0];
   const done = (known, helped = false) => {
     const { item, fresh, back } = turn;
+    tapped.current = true;
     saveToday({ key: item.key });
     if (!fresh) {
       const g = gradeFor(known, helped, back), prev = rows.current.get(item.key) || turn.row;
@@ -191,7 +193,7 @@ export default function Daily({ songs, recent, onBack }) {
         </div>
       </div>
       {turn && <div className="dailybar" aria-hidden="true"><i style={{ width: `${(100 * tally.steps) / (tally.steps + left)}%` }} /></div>}
-      {turn && <Turn key={turn.item.key + turn.fresh + !!turn.back} turn={turn} onDone={done} />}
+      {turn && <Turn key={turn.item.key + turn.fresh + !!turn.back} turn={turn} aloud={tapped.current} onDone={done} />}
       {turns && !turn && (
         <div className="prac daily">
           {tally.asked > 0 ? (<>
