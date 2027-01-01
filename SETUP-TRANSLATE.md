@@ -15,9 +15,10 @@ gives better Polish → English; Google is the alternative you asked for.
 
 ## Option A — DeepL (recommended for Polish)
 
-1. Go to **deepl.com/pro-api** and create a **DeepL API Free** account. It asks
-   for a card to verify you, but the free tier (500,000 characters/month) is not
-   charged — a song is ~1,000–2,000 characters, so this is effectively free.
+1. Go to **deepl.com/pro-api** and create a free **Developer** plan account
+   (1,000,000 characters in total, not renewed; a song is ~1,000–2,000). It may
+   ask for a card. The old **DeepL API Free** plan (500,000 characters a month)
+   can no longer be bought (DeepL's plans page, read 1 Jan 2027).
 2. Open your account's **Account → API keys** page and copy the
    **Authentication Key for DeepL API**. Free keys end in `:fx`.
 3. In Vercel → your project → **Settings → Environment Variables**, add:

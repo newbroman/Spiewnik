@@ -184,7 +184,7 @@ async function opTranslate(res, user, body) {
   } catch (e) {
     let message = e.message || "Translation request failed.";
     if (ownKey && e.providerStatus === 403) message = "Your DeepL key was rejected. Check it in Settings.";
-    if (ownKey && e.providerStatus === 456) message = "Your DeepL key's monthly quota is used up.";
+    if (ownKey && e.providerStatus === 456) message = "Your DeepL key's allowance is used up.";
     return res.status(502).json({ error: message, provider });
   }
 
