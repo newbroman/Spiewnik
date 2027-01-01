@@ -6,7 +6,7 @@ The app is **Śpiewnik – Learn by Song** (learn a language through song lyrics
 
 **State on 27 Dec 2026** (the dated paragraphs below are history):
 - Website: `main` `a709fc8`, live. Song ID by Shazam share or by the words, "moved" notice for the old app, version line in Help.
-- Google Play (Console read by the coordinator, 27 Dec): `uk.newbroman.spiewnik` **2.0.4 (7)** public since 30 Dec (Release run 52649809666; seen on the store page 09:00 UTC; 178 countries). Internal testing **2.0.7 (10)** since 1 Jan 2027 07:43 UTC (run 53108048720), **sent to production 1 Jan 08:04 UTC** on Martin's yes (run 53110600245), waiting for Google, open testing 2.0.3 (6). Old `app.spiewnik.twa`: closed testing only, **to be retired and gets no more updates** (Martin, 27 Dec); its testing is to be paused from about 5 Jan 2027 on his go.
+- Google Play (Console read by the coordinator, 27 Dec): `uk.newbroman.spiewnik` **2.0.7 (10)** public since 1 Jan 2027 (run 53110600245; Active in the Console about 08:31 UTC; 178 countries). Before it, 2.0.4 (7) since 30 Dec. Internal testing **2.0.7 (10)** since 1 Jan 2027 07:43 UTC (run 53108048720), open testing 2.0.3 (6). Old `app.spiewnik.twa`: closed testing only, **to be retired and gets no more updates** (Martin, 27 Dec); its testing is to be paused from about 5 Jan 2027 on his go.
 - Android source: `android-native/` is the source of 2.0.7 (10). The next Play upload needs code 11 or higher.
 - Stage E (website only inside the Play app) is **dropped**: Martin, 27 Dec, "Leave it open". The website stays open to everyone; the unused code is on `claude/sharp-pascal-s3owhn`.
 - Sharing from Shazam fills in the search box (Martin, 27 Dec).
