@@ -42,6 +42,7 @@ function Turn({ turn, aloud, onDone }) {
   const { item, fresh } = turn;
   const { bcp, name: lang } = langOf(item.language);
   const [said, setSaid] = useState(null);        // the last judged answer
+  const [again, setAgain] = useState(false);     // a new try has begun: the last mark is put away until this one is marked
   const [first, setFirst] = useState(null);      // the first answer: that one counts
   const [helped, setHelped] = useState(false);
   const [looked, setLooked] = useState(false);   // "Show answer": the learner marks it
@@ -72,19 +73,19 @@ function Turn({ turn, aloud, onDone }) {
     speak(tap.current.rate);
   };
   const answered = (r) => {
-    setSaid(r);
+    setSaid(r); setAgain(false);
     if (fresh) return;
     if (first === null) setFirst(r);
     if (!r.right) speak();
   };
   const onSay = () => {
     if (ear) { hearing.current?.finish(); return; }
-    sayNo.current++; stopSaying(); setNote(null); setEar("starting");
+    sayNo.current++; stopSaying(); setNote(null); setAgain(true); setEar("starting");
     const h = hearing.current = listenOnce({ bcp, expect: item.accept.filter(Boolean), tr: t, onState: setEar });
     h.heard.then((texts) => { if (h !== hearing.current) return; const r = texts && judge(item, texts); setEar(null); if (r) answered(r); else if (texts) setNote("earSilence"); },
       (e) => { if (h !== hearing.current) return; setEar(null); if (e.message === "cap") setTyping(true); else { setNote(e.message); if (e.message === "earNone") setTyping(true); } });
   };
-  const onType = (e) => { e.preventDefault(); const r = judge(item, [text], false); if (r) { setTyping(false); setText(""); answered(r); } };
+  const onType = (e) => { e.preventDefault(); const r = judge(item, [text], false); if (r) { setTyping(false); setText(""); answered({ ...r, typed: true }); } };
   const reveal = () => { stopEar(); setTyping(false); setLooked(true); speak(); };
 
   const right = !!said?.right;
@@ -99,7 +100,7 @@ function Turn({ turn, aloud, onDone }) {
       {open && item.title && <p className="revsrc">{item.title}</p>}
       {!open && <p className="dailyask">{t(item.ctx ? "dailyAskPart" : "dailyAsk", { lang })}</p>}
       <div className={"pracline" + (item.kind === "word" ? " big" : "")} lang={open ? bcp : undefined}>
-        {!open ? item.cue : said ? said.marks.map((m, i) => (
+        {!open ? item.cue : said && !again ? said.marks.map((m, i) => (
           <span key={i} className={m.type === "missing" ? "wmiss" : m.type === "near" ? "wdia" : "wok"}>{m.w}{" "}</span>
         )) : item.pl}
       </div>
@@ -110,9 +111,9 @@ function Turn({ turn, aloud, onDone }) {
       <div className="dailyfb" role="status">
         {ear === "live" && <p className="cfb dia">{t("speakNow")}</p>}
         {ear === "checking" && <p className="cfb dia">{t("checking")}</p>}
-        {!ear && said && (<>
+        {!ear && said && !again && (<>
           <p className={"cfb " + (right ? "ok" : "dia")}>{t(right ? (said.n === said.total ? "clozeRight" : "dailyGood") : said.near ? "dailyNear" : "dailyNotQuite")}</p>
-          {!said.exact && <p className="pracheard">{t("dailyHeard", { heard: said.given })}</p>}
+          {(!said.typed || !said.exact) && <p className="pracheard">{t("dailyHeard", { heard: said.given })}</p>}
         </>)}
         {!ear && note && <p className="pracnote">{t(note)}</p>}
       </div>

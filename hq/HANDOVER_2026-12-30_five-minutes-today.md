@@ -44,3 +44,6 @@ Martin, on the Doogee with 2.0.6: it speaks practice phrases as soon as the app 
 - A reload of the songs no longer restarts an open practice (it was taken away and put back, and spoke again).
 - Nothing is spoken while the page is hidden, or (2.0.7) while the app is not in front.
 - The Doogee's log of a later try also showed the phone speaking while its microphone was open, so it could hear itself. Listen now stops the listening first.
+
+## "Say it again" looked as if nothing was marked (1 Jan 2027, website only)
+Martin: after a right answer, "say it again" gives no new score. It was marked, but the old mark stayed up while the phone listened and the new one read the same; after silence the old "Correct!" even stayed. Now a new try puts the old mark away, and every mark shows what was heard. The score at the end still counts the first answer.
