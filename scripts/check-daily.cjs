@@ -77,6 +77,15 @@ const meet = async (p) => { const met = []; while (!(await p.locator(".dailyask"
       const did = (await q.p.evaluate(() => window.calls.map((c) => c[0]))).filter((m) => /^listen|^speak$/.test(m));
       assert.deepEqual(did, ["listen", "listenCancel", "speak"]); await say(q.p, ["światło"]); await q.p.getByText("Correct!").waitFor(); await q.ctx.close();
     });
+    await test("Say it again marks the new try, and the old mark goes away", async () => {
+      const { p: q, ctx: c } = await open(b); await q.locator(".dailycard button").click();
+      const gone = async () => { assert.equal(await q.getByText("Correct!").count(), 0); assert.equal(await q.locator(".daily .wok, .daily .wmiss").count(), 0); };
+      await say(q, ["światło"]); await q.getByText("Correct!").waitFor(); await q.getByText("Heard: “światło”").waitFor(); await shot(q, "9-again");
+      await say(q, "wait"); await gone(); await q.locator(".daily .pracbtns button").first().click();
+      await say(q, "silence"); await q.getByText("I didn’t hear anything").waitFor(); await gone();
+      await say(q, ["dom"]); await q.getByText("Heard: “dom”").waitFor(); assert.equal(await q.locator(".daily .wmiss").count(), 1);
+      await say(q, ["światło"]); await q.getByText("Correct!").waitFor(); await c.close();
+    });
     await test("from memory: only the meaning and the line with a gap", async () => {
       assert.equal(await main(p), "light"); const all = await p.locator(".daily").innerText();
       assert.ok(!/światło/i.test(all)); await shot(p, "3-memory");
