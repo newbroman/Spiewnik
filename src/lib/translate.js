@@ -29,12 +29,13 @@ const post = (body) => fetch("/api/translate", {
   body: JSON.stringify(body),
 });
 
-// Translate `lines` (any length). Resolves to { translations, provider, usage }.
+// Translate `lines` (any length). Resolves to { translations, provider, usage, fellBack }
+// (fellBack: { from, to } when another service had to do it, else null).
 // Rejects with an Error carrying `.status` (402 = free allowance used up).
 export async function translateLines({ lines, source, target, provider, kind }) {
   const batches = kind === "title" ? [lines] : chunkLines(lines);
   const translations = [];
-  let usage = null, prov = provider, legacy = {};
+  let usage = null, prov = provider, fellBack = null, legacy = {};
   for (const batch of batches) {
     // Blank-only batches (e.g. trailing verse gaps) need no round trip.
     if (!batch.some((l) => (l || "").trim())) { translations.push(...batch.map(() => "")); continue; }
@@ -50,10 +51,11 @@ export async function translateLines({ lines, source, target, provider, kind }) 
     for (let i = 0; i < batch.length; i++) translations.push(tr[i] != null ? tr[i] : "");
     if (j.usage) usage = j.usage;
     if (j.provider) prov = j.provider;
+    if (j.fellBackFrom) fellBack = { from: j.fellBackFrom, to: j.provider };
     // Older server shape (before the character-based trial).
     if ("usedOwnKey" in j || "trialRemaining" in j) legacy = { usedOwnKey: j.usedOwnKey, trialRemaining: j.trialRemaining };
   }
-  return { translations, provider: prov, usage, ...legacy };
+  return { translations, provider: prov, usage, fellBack, ...legacy };
 }
 
 // Account usage: { hasKey, trial:{used,limit}, ai:{used,limit} } or null if the

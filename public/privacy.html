@@ -19,7 +19,7 @@
 <body>
 <main>
   <h1>Śpiewnik — Privacy Policy</h1>
-  <p class="updated">Last updated: 30 December 2026</p>
+  <p class="updated">Last updated: 1 January 2027</p>
 
   <p>Śpiewnik ("the app") is a personal language-learning tool for reading song lyrics with
   translations. This policy explains what the app stores and who it is shared with. It is
@@ -60,11 +60,11 @@
   for the feature you are using, at the moment you use it:</p>
   <ul>
     <li><strong>Supabase</strong> — accounts and database (stores your email and library).</li>
-    <li><strong>DeepL</strong> (or Google Cloud Translation) — the text of a line you choose to
-    translate.</li>
+    <li><strong>DeepL</strong>, or <strong>Google Cloud Translation</strong> or OpenAI when DeepL
+    fails — the lyrics, title and album name you choose to translate.</li>
     <li><strong>OpenAI</strong> — used for the optional smart features: a short <em>voice
     recording</em> when you use pronunciation practice, voice search, or "Recognise by the words"
-    when identifying a song (transcribed with Whisper),
+    when identifying a song (turned into text by OpenAI),
     and <em>text</em> for AI song suggestions, emoji illustration, tidying pasted lyrics, and
     pulling the lyric out of a web page you point it at, and the words heard in a song you ask it to recognise by its words. These are processed to return a result
     and are not stored by OpenAI for training.</li>
@@ -91,7 +91,7 @@
 
   <h2>Pronunciation practice and voice search</h2>
   <p>When you tap to be scored on a line, or search by voice, the app records a short audio clip and
-  sends it to OpenAI's Whisper service to turn it into text. The clip is used only to produce that
+  sends it to OpenAI's speech service to turn it into text. The clip is used only to produce that
   text and is not stored by the app. These features need an internet connection; if you would rather
   not send audio, simply don't use voice search or the speaking score.</p>
   <p>In "Five minutes today", the Android app (from version 2.0.5) listens to your spoken answer with
@@ -105,7 +105,7 @@
   <p>Śpiewnik can open the Shazam app for you; Shazam identifies the song under its own privacy
   policy and only the song details you choose to share come back to Śpiewnik. If you use
   “Recognise by the words” instead, the app records up to 10 seconds from your microphone and sends
-  the clip through our server to OpenAI, whose Whisper service reads the sung words; the words are
+  the clip through our server to OpenAI, whose speech service reads the sung words; the words are
   then sent to OpenAI to suggest which song it is. The clip can include voices and other sounds near
   you. The app does not store the clip, the words or the result; only if you pick a search result is
   that song added to your library. If you would rather not send audio, use Shazam or don't use this

@@ -51,7 +51,7 @@ await test("not signed in: 401", async () => {
 await test("words found: one AI unit, language only given to the chat model", async () => {
   reset({ ...SUNG });
   assert.deepEqual((await call(recognize, req({ audio, language: "Polish" }))).body, WORDS);
-  assert.equal(openaiCalls("transcriptions")[0].body.get("model"), "whisper-1");
+  assert.equal(openaiCalls("transcriptions")[0].body.get("model"), "gpt-transcribe");
   assert.equal(openaiCalls("transcriptions")[0].body.get("language"), null);
   assert.ok(JSON.parse(openaiCalls("chat")[0].body).messages[1].content.includes("Polish"));
   assert.equal(openaiCalls()[0].headers.Authorization, "Bearer SHARED-openai");
