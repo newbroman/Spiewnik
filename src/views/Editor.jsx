@@ -274,7 +274,9 @@ export default function Editor({ song, provider, setProvider, hasOwnKey, onSaveK
         } catch { /* the lyric translation still stands */ }
       }
       const u = res.usage;
-      if (u && !u.ownKey && typeof u.limit === "number") {
+      const names = { deepl: "DeepL", google: "Google", openai: "OpenAI" };
+      if (res.fellBack) flash(t("tTrFellBack", { from: names[res.fellBack.from], to: names[res.fellBack.to] }));
+      else if (u && !u.ownKey && typeof u.limit === "number") {
         const songs = Math.floor(Math.max(0, u.limit - (u.used || 0)) / 1500);
         flash(songs > 0 ? t("tTrLeftSongs", { songs }) : t("tTrLast"));
       } else if (!u && res.usedOwnKey === false && typeof res.trialRemaining === "number") {

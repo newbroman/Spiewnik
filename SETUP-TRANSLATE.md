@@ -41,9 +41,11 @@ gives better Polish → English; Google is the alternative you asked for.
    - `GOOGLE_TRANSLATE_API_KEY` = *your key*
 6. **Redeploy**.
 
-> You can set both keys. With both set, the server falls back to Google
-> automatically when the shared DeepL key runs out of quota (HTTP 456), and the
-> client can ask for `provider: "google"` explicitly.
+> You can set both keys. When DeepL fails for any reason, the server goes on to
+> Google (if its key is set) and then to OpenAI (`OPENAI_API_KEY`). The client can
+> ask for `provider: "google"` explicitly. To keep Google free, set its
+> characters-per-day quota to 16,000 in the Google Cloud console: under the
+> 500,000 free characters a month.
 
 ## Free trial and users' own keys
 
