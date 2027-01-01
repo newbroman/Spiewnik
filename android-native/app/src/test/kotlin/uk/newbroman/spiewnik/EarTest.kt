@@ -6,6 +6,7 @@ import android.content.IntentFilter
 import android.os.Bundle
 import android.os.Looper
 import android.speech.RecognitionService
+import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -50,6 +51,14 @@ class EarTest {
         p.triggerOnReadyForSpeech(Bundle()); assertEquals(before + 1, ready)
         p.triggerOnPartialResults(results("zostaw mi")); p.triggerOnError(SpeechRecognizer.ERROR_NO_MATCH); idle()
         assertEquals(listOf<Pair<Boolean, Any?>>(true to listOf("zostaw mi")), answers)
+    }
+    @Test fun asksInPolishAndToWaitThroughAPause() {
+        service(); allow(); listen()
+        val ask = phone().lastRecognizerIntent
+        assertEquals("pl-PL", ask.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE))
+        // read back as an Int: a Long would give -1
+        assertEquals(2000, ask.getIntExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, -1))
+        assertEquals(2000, ask.getIntExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, -1))
     }
     @Test fun silenceAndALanguageItCannotDo() {
         service(); allow()

@@ -34,3 +34,6 @@ PR 26, merged on his yes 31 Dec 13:21 UTC; 2.0.6 (9) on Internal testing since 1
 - "Speak now" used to show at once, before the microphone was on. It now waits for the phone: 2.0.6 says when it is ready (`{id, ev: "ready"}`, `nativeAsk` in `src/lib/native.js`); for 2.0.5 the page waits a second.
 - 2.0.6 (9), `Ear.kt`: the right answers are given to the speech service (`EXTRA_BIASING_STRINGS`, Android 13 and later), which leans it towards them; a two-second pause is asked for; what was half understood is used. A phone's speech service may ignore any of these.
 - Not known: what the Doogee really heard. Nothing is logged. Marking in the songs' Practice is unchanged.
+
+## The pause that was ignored (1 Jan 2027, 2.0.7)
+Martin tried 2.0.6 on the Ulefone: "its better", two of three phrases passed, heard in Polish. The phone's log showed that Google's service threw away the two-second pause, because it was sent as a Long and it wants an Int; it used 0. Fixed in 2.0.7 (10). The Doogee is still to be tried. Without internet, Polish is probably not heard: the Ulefone has no offline Polish pack.
