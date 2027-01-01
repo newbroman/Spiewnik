@@ -26,6 +26,8 @@ async function open(b, { app = "2.0.6", db = [], words = vocab, library = songs 
       const answer = (o) => setTimeout(() => window.SpiewnikApp.onmessage({ data: JSON.stringify({ id, ...o }) }), 30);
       if (m === "listen" && app >= "2.0.6" && a.length > 1) window.SpiewnikApp.onmessage({ data: JSON.stringify({ id, ev: "ready" }) });
       if (!known.includes(m)) answer({ ok: false, err: "NotSupportedError" });
+      else if (m === "listen" && window.hear === "wait") window.open1 = () => answer({ ok: false, err: "cancelled" });
+      else if (m === "listenCancel") { answer({ ok: true, v: null }); window.open1?.(); }
       else if (m === "listen") answer(typeof window.hear === "string" ? { ok: false, err: window.hear } : { ok: true, v: window.hear });
       else answer({ ok: true, v: null });
     } };
@@ -68,6 +70,12 @@ const meet = async (p) => { const met = []; while (!(await p.locator(".dailyask"
       await shot(p, "2-new"); await say(p, ["światło"]); await p.getByText("Correct!").waitFor();
       first = await meet(p); assert.equal(first.length, 5); assert.equal(db.length, 0);
       assert.deepEqual((await spoken()).map((c) => c[1]), first);
+    });
+    await test("Listen stops the microphone before the phone speaks", async () => {
+      const q = await open(b); await q.p.locator(".dailycard button").click(); await say(q.p, "wait"); await q.p.getByText("Speak now").first().waitFor();
+      await q.p.locator(".daily .pracbtns button").first().click(); await q.p.locator(".daily .pracbtns button", { hasText: "Say it" }).waitFor();
+      const did = (await q.p.evaluate(() => window.calls.map((c) => c[0]))).filter((m) => /^listen|^speak$/.test(m));
+      assert.deepEqual(did, ["listen", "listenCancel", "speak"]); await say(q.p, ["światło"]); await q.p.getByText("Correct!").waitFor(); await q.ctx.close();
     });
     await test("from memory: only the meaning and the line with a gap", async () => {
       assert.equal(await main(p), "light"); const all = await p.locator(".daily").innerText();

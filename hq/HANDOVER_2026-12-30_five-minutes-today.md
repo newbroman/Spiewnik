@@ -43,3 +43,4 @@ Martin, on the Doogee with 2.0.6: it speaks practice phrases as soon as the app 
 - A round's first phrase now waits for Listen. After that, a new one is read aloud when "Go on" is tapped, as before.
 - A reload of the songs no longer restarts an open practice (it was taken away and put back, and spoke again).
 - Nothing is spoken while the page is hidden, or (2.0.7) while the app is not in front.
+- The Doogee's log of a later try also showed the phone speaking while its microphone was open, so it could hear itself. Listen now stops the listening first.

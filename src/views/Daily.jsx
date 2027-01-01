@@ -63,7 +63,10 @@ function Turn({ turn, aloud, onDone }) {
   }, []);
   useEffect(() => { if (said?.right || looked) goOn.current?.focus({ preventScroll: true }); }, [said, looked]);
 
+  // The phone must not hear itself: listening stops before anything is played
+  const stopEar = () => { hearing.current?.cancel(); hearing.current = null; setEar(null); };
   const onListen = () => {
+    stopEar();
     if (!open) setHelped(true);
     tap.current = nextTap(tap.current, Date.now(), SLOW_RATES);
     speak(tap.current.rate);
@@ -78,11 +81,11 @@ function Turn({ turn, aloud, onDone }) {
     if (ear) { hearing.current?.finish(); return; }
     sayNo.current++; stopSaying(); setNote(null); setEar("starting");
     const h = hearing.current = listenOnce({ bcp, expect: item.accept.filter(Boolean), tr: t, onState: setEar });
-    h.heard.then((texts) => { const r = texts && judge(item, texts); setEar(null); if (r) answered(r); else if (texts) setNote("earSilence"); },
-      (e) => { setEar(null); if (e.message === "cap") setTyping(true); else { setNote(e.message); if (e.message === "earNone") setTyping(true); } });
+    h.heard.then((texts) => { if (h !== hearing.current) return; const r = texts && judge(item, texts); setEar(null); if (r) answered(r); else if (texts) setNote("earSilence"); },
+      (e) => { if (h !== hearing.current) return; setEar(null); if (e.message === "cap") setTyping(true); else { setNote(e.message); if (e.message === "earNone") setTyping(true); } });
   };
   const onType = (e) => { e.preventDefault(); const r = judge(item, [text], false); if (r) { setTyping(false); setText(""); answered(r); } };
-  const reveal = () => { hearing.current?.cancel(); setEar(null); setTyping(false); setLooked(true); speak(); };
+  const reveal = () => { stopEar(); setTyping(false); setLooked(true); speak(); };
 
   const right = !!said?.right;
   const passed = right || !!said?.near || !!first?.right || !!first?.near; // partly right is enough to go on, but it comes sooner
@@ -123,9 +126,9 @@ function Turn({ turn, aloud, onDone }) {
       )}
       {looked ? <p className="dailyask">{t("dailyKnew")}</p> : (
         <div className="pracbtns">
-          {open && <button className="pracbtn" onClick={onListen}>{t("listen")}</button>}
+          {open && <button className="pracbtn" onClick={onListen} disabled={ear === "checking"}>{t("listen")}</button>}
           {sayButton}
-          {!open && !typing && <button className="pracbtn" onClick={() => { hearing.current?.cancel(); setEar(null); setTyping(true); }}>{t("dailyType")}</button>}
+          {!open && !typing && <button className="pracbtn" onClick={() => { stopEar(); setTyping(true); }}>{t("dailyType")}</button>}
         </div>
       )}
       {fresh && !said && <p className="prachint">{t("dailySlowHint")}</p>}
@@ -137,7 +140,7 @@ function Turn({ turn, aloud, onDone }) {
         </>) : fresh ? (
           <button className={"pracbtn" + (right ? " on" : "")} ref={goOn} onClick={() => onDone(true)}>{t("dailyGo")}</button>
         ) : !said ? (<>
-          <button className="pracbtn" onClick={onListen}>{t("dailyHear")}</button>
+          <button className="pracbtn" onClick={onListen} disabled={ear === "checking"}>{t("dailyHear")}</button>
           <button className="pracbtn" onClick={reveal}>{t("clozeReveal")}</button>
         </>) : (<>
           {!right && <button className="pracbtn" onClick={() => onDone(true, helped)}>{t("dailyWasRight")}</button>}
