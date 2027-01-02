@@ -43,7 +43,7 @@
   scroll-margin:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 .kl-root .tourcard:focus{ outline:none; }
 .tourcard p{ margin:0; overflow-y:auto; color:#f3ede1; font-size:15.5px; line-height:1.5; }
-.tournav{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; flex:none; }
+.tournav{ justify-content:flex-end; display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; flex:none; }
 .tournav span{ color:var(--mist); font-size:13px; margin-inline-end:auto; padding-inline-end:14px; }
 .tournav button{ min-height:44px; min-width:44px; padding:0 16px; border:0; border-radius:12px; background:none; color:#f3ede1; font:500 14.5px var(--ui); cursor:pointer; }
 .tournav button.on{ background:#f3ede1; color:#1a2130; }

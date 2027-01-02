@@ -310,25 +310,25 @@ export default function App() {
     setTour("song");
   }, [session, loading, loadFailed, profileLoaded, profile, view, songs.length]);
   useEffect(() => { if (!session) setTour(null); }, [session]);
-  useEffect(() => { if (tour) setTour(moved(tour, view, !!readable)); }, [tour, view, !!readable]);
+  const endTour = useCallback(() => {
+    setTour(null);
+    const st = window.history.state || {};
+    if (navRef.current.view === "list" && st.depth) { byUs.current = true; window.history.go(-st.depth); }
+  }, []);
+  useEffect(() => { if (!tour) return; const to = moved(tour, view, !!readable); if (to) setTour(to); else endTour(); }, [tour, view, !!readable]);
   const touring = tour && STEPS[indexOf(tour)].view === view;
   // At the library's root, Back on the phone would close the app: give it an entry of its own to take away
   useEffect(() => {
     const st = window.history.state || {};
     if (touring && view === "list" && !st.depth) window.history.pushState({ view: "list", id: null, depth: 1 }, "", "/");
   }, [touring, view]);
-  const endTour = useCallback(() => {
-    setTour(null);
-    const st = window.history.state || {};
-    if (navRef.current.view === "list" && st.depth) { byUs.current = true; window.history.go(-st.depth); }
-  }, []);
   const nextTour = () => {
     const song = [...recentSongs, ...songs].find((s) => s.pl && s.pl.trim() && s.en && s.en.trim());
     const to = after(tour, song);
     if (!to) { endTour(); return; }
     setTour(to);
     if (to === "line") openSong(song.id);
-    else if (STEPS[indexOf(to)].view !== view) go("list");
+    else if (STEPS[indexOf(to)].view !== view) go(STEPS[indexOf(to)].view);
   };
 
   function openSong(id) {

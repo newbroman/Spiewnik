@@ -12,7 +12,14 @@ export const STEPS = [
   { id: "practice", view: "reader", at: ".rtool.topractice", text: "tourPractice" },
   { id: "daily", view: "list", at: ".dailycard", text: "tourDaily" },
   { id: "add", view: "list", at: ".emptyhero .add, .addtop .add", text: "tourAddOwn" },
-  { id: "help", view: "list", at: ".topact", text: "tourHelp" },
+  // the setup (Martin, 2 Jan 2027: the tour "should go through the setup"), so here it is longer than the pattern's six steps
+  { id: "setup", view: "list", at: ".topact", text: "tourSetup" },
+  { id: "lang", view: "settings", at: ".setlang", text: "tourLang" },
+  { id: "deepl", view: "settings", at: ".key-deepl .keyfields", text: "tourDeepl" },
+  { id: "openai", view: "settings", at: ".key-openai .keyfields", text: "tourOpenai" },
+  { id: "youtube", view: "settings", at: ".key-youtube .keyfields", text: "tourYoutube" },
+  { id: "spotify", view: "settings", at: ".key-spotify .keyfields", text: "tourSpotify" },
+  { id: "help", view: "settings", at: ".rbar .topact", text: "tourHelp" },
 ];
 export const indexOf = (id) => STEPS.findIndex((s) => s.id === id);
 
@@ -26,7 +33,8 @@ export function after(id, song) {
 export function moved(id, view, readable) {
   if (id === "song" && view === "reader" && readable) return "line";
   if ((id === "line" || id === "practice") && view === "list") return "daily";
-  if (id === "help" && view !== "list") return null;
+  if (id === "setup" && view === "settings") return "lang";
+  if (STEPS[indexOf(id)].view === "settings" && view !== "settings") return null;
   return id;
 }
 
