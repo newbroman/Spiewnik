@@ -11,7 +11,8 @@ import Reader from "./views/Reader.jsx";
 import Settings from "./views/Settings.jsx";
 import Shell from "./views/Shell.jsx";
 import Toast from "./views/Toast.jsx";
-import TourOverlay from "./views/TourOverlay.jsx";
+import Tour from "./views/Tour.jsx";
+import { STEPS, after, indexOf, moved, opensItself } from "./lib/tour.js";
 import Welcome from "./views/Welcome.jsx";
 import { apiHeaders, setAccessToken, supabase } from "./supabase.js";
 import { makeT } from "./i18n.js";
@@ -37,6 +38,8 @@ import Review from "./views/Review.jsx";
 import Vocab from "./views/Vocab.jsx";
 import Discover from "./views/Discover.jsx";
 
+const TOUR_KEY = "spiewnik-tour-v1";                // the welcome tour has been shown on this device
+
 export default function App() {
   const [session, setSession] = useState(undefined); // undefined = checking
   const [songs, setSongs] = useState([]);
@@ -46,7 +49,9 @@ export default function App() {
   const [usage, setUsage] = useState(null);     // { hasKey, trial:{used,limit}, ai:{used,limit} }
   const [provider, setProvider] = useState(() => { try { return localStorage.getItem(PROVIDER_KEY) || "deepl"; } catch { return "deepl"; } });
   const [toast, setToast] = useState("");
-  const [showTour, setShowTour] = useState(false);
+  const [tour, setTour] = useState(null);             // the welcome tour's step (lib/tour.js), or null
+  const tourRef = useRef(null); tourRef.current = tour;
+  const calledRef = useRef(false);                     // a link or another app opened this one: no tour by itself
   const [recovery, setRecovery] = useState(false);   // arrived from a password-reset link
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine !== false));
   const [loadFailed, setLoadFailed] = useState(false); // showing cached songs because the server didn't answer
@@ -70,6 +75,7 @@ export default function App() {
   const [nav, setNav] = useState({ view: "list", id: null });
   const navRef = useRef(nav);
   navRef.current = nav;
+  const byUs = useRef(false);                          // the next "popstate" comes from a button in the app, not from Back on the phone
   const guardRef = useRef(null); // the open Editor's "ok to leave?" check
 
   const registerGuard = useCallback((fn, owner) => {
@@ -91,7 +97,7 @@ export default function App() {
     const depth = (window.history.state && window.history.state.depth) || 0;
     if (view === "list") {
       // Pop back to the root entry rather than stacking another library.
-      if (depth > 0) { window.history.go(-depth); return; }
+      if (depth > 0) { byUs.current = true; window.history.go(-depth); return; }
       window.history.replaceState({ view: "list", id: null, depth: 0 }, "", "/");
     } else if (params.replace) {
       window.history.replaceState({ view, id, depth }, "", urlFor(view, id));
@@ -105,7 +111,7 @@ export default function App() {
   // In-app Back buttons: step back through history, or go to `fallback`.
   const back = useCallback((fallback = "list") => {
     const depth = (window.history.state && window.history.state.depth) || 0;
-    if (depth > 0) window.history.back(); else go(fallback);
+    if (depth > 0) { byUs.current = true; window.history.back(); } else go(fallback);
   }, [go]);
   // Backwards-compatible API for code that predates the router.
   const setView = useCallback((v) => go(v), [go]);
@@ -116,7 +122,14 @@ export default function App() {
   useEffect(() => {
     const onPop = (e) => {
       const st = e.state || { view: "list", id: null, depth: 0 };
-      const from = navRef.current;
+      const from = navRef.current, ours = byUs.current;
+      byUs.current = false;
+      // Back on the phone ends the tour and leaves the screen as it is
+      if (!ours && tourRef.current && STEPS[indexOf(tourRef.current)].view === from.view) {
+        setTour(null);
+        if (st.view !== from.view) window.history.pushState({ ...from, depth: (st.depth || 0) + 1 }, "", urlFor(from.view, from.id));
+        return;
+      }
       if (from.view === "edit" && st.view !== "edit" && guardRef.current && !canLeave()) {
         // Stay: put the editor's entry back on top.
         window.history.pushState({ ...from, depth: (st.depth || 0) + 1 }, "", urlFor(from.view, from.id));
@@ -160,6 +173,7 @@ export default function App() {
     if (lp) ssSet(PENDING_LIST_KEY, decodeList(lp));
     const sp = u.searchParams.get("song");
     if (sp) deepSongRef.current = sp;
+    calledRef.current = !!(sp || lp || u.pathname === "/share");
     if (hasAuthParams()) window.history.replaceState({ view: "list", id: null, depth: 0 }, "", window.location.href);
     else window.history.replaceState({ view: "list", id: null, depth: 0 }, "", "/");
     setPendingList(ssGet(PENDING_LIST_KEY));
@@ -180,14 +194,6 @@ export default function App() {
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
   }, []);
   const offline = !online || loadFailed;
-
-  // First-run welcome tour (once per device).
-  useEffect(() => {
-    if (session && profileLoaded) {
-      try { if (!localStorage.getItem("spiewnik-tour-v1")) setShowTour(true); } catch {}
-    }
-  }, [session, profileLoaded]);
-  const endTour = () => { setShowTour(false); try { localStorage.setItem("spiewnik-tour-v1", "1"); } catch {} };
 
   // --- Auth: track the session and keep the API token in sync ----------------
   useEffect(() => {
@@ -293,6 +299,37 @@ export default function App() {
 
   const cur = songs.find((s) => s.id === curId);
   const recentSongs = recentIds.map((id) => songs.find((s) => s.id === id)).filter(Boolean);
+
+  // The welcome tour: by itself once, for a new person with an empty library; again from Help.
+  const readable = songs.find((s) => s.id === curId && s.pl && s.pl.trim());
+  useEffect(() => {
+    if (!session || loading || loadFailed || !profileLoaded || !profile) return;
+    let seen = true; try { seen = !!localStorage.getItem(TOUR_KEY); } catch {}
+    if (!opensItself({ seen, called: calledRef.current, view, songs: songs.length })) return;
+    try { localStorage.setItem(TOUR_KEY, "1"); } catch {}
+    setTour("song");
+  }, [session, loading, loadFailed, profileLoaded, profile, view, songs.length]);
+  useEffect(() => { if (!session) setTour(null); }, [session]);
+  useEffect(() => { if (tour) setTour(moved(tour, view, !!readable)); }, [tour, view, !!readable]);
+  const touring = tour && STEPS[indexOf(tour)].view === view;
+  // At the library's root, Back on the phone would close the app: give it an entry of its own to take away
+  useEffect(() => {
+    const st = window.history.state || {};
+    if (touring && view === "list" && !st.depth) window.history.pushState({ view: "list", id: null, depth: 1 }, "", "/");
+  }, [touring, view]);
+  const endTour = useCallback(() => {
+    setTour(null);
+    const st = window.history.state || {};
+    if (navRef.current.view === "list" && st.depth) { byUs.current = true; window.history.go(-st.depth); }
+  }, []);
+  const nextTour = () => {
+    const song = [...recentSongs, ...songs].find((s) => s.pl && s.pl.trim() && s.en && s.en.trim());
+    const to = after(tour, song);
+    if (!to) { endTour(); return; }
+    setTour(to);
+    if (to === "line") openSong(song.id);
+    else if (STEPS[indexOf(to)].view !== view) go("list");
+  };
 
   function openSong(id) {
     pushRecent(uid, id);
@@ -511,8 +548,8 @@ export default function App() {
           onAddSample={addSample}
         />
       )}
-      {view === "help" && <Help onBack={() => back()} onReplayTour={() => { go("list"); setShowTour(true); }} />}
-      {showTour && <TourOverlay onClose={endTour} onAdd={() => { endTour(); setAddPrefill(""); go("add"); }} />}
+      {view === "help" && <Help onBack={() => back()} onTour={() => { setTour("song"); go("list"); }} />}
+      {touring && !chooser && <Tour step={tour} empty={!songs.length} onNext={nextTour} onEnd={endTour} />}
       {chooser && (
         <FeedbackChooser preferPlay={isTWA()} onClose={() => setChooser(false)}
           onInApp={() => { setChooser(false); go("feedback"); }}
@@ -542,7 +579,7 @@ export default function App() {
       {view === "reader" && cur && (
         <Reader song={cur} targetLang={targetLang} onBack={() => back()}
           onEdit={() => (offline ? flash(t("tOffline")) : go("edit"))}
-          onPractice={() => go("practice")} onFoundMedia={(patch) => { if (!offline) saveSong(patch); }} />
+          onPractice={() => go("practice")} onFoundMedia={(patch) => { if (!offline) saveSong(patch); }} touring={!!touring} />
       )}
       {view === "practice" && cur && <Practice song={cur} onBack={() => back("reader")} />}
       {/* ---- reader & learning ---- */}

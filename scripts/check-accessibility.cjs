@@ -135,7 +135,7 @@ const cases = {
     await a.p.locator(".demobtn").click(); await screen(a.p, "sample song"); await a.ctx.close();
     const w = await open(b, { lang: null, songs: [] }); await screen(w.p, "first language"); await w.ctx.close();
     const e = await open(b, { songs: [] }); await screen(e.p, "empty library"); await e.ctx.close();
-    const t = await open(b, { tour: true }); await screen(t.p, "tour"); await t.ctx.close();
+    const t = await open(b, { tour: true, songs: [] }); await t.p.locator(".tourcard").waitFor(); await screen(t.p, "tour"); await t.ctx.close();
   },
 };
 (async () => {

@@ -36,20 +36,19 @@
 .add.big{ font-size:16px; padding:15px; }
 .emptyhelp{ display:block; margin:14px auto 0; background:none; border:0; color:var(--rose); font-size:13px; cursor:pointer; }
 
-/* Welcome tour */
-.tourwrap{ position:fixed; inset:0; z-index:50; background:rgba(10,14,22,.72); backdrop-filter:blur(3px); display:grid; place-items:center;
-  padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom)); }
-.tourcard{ position:relative; width:100%; max-width:380px; background:var(--night); border:1px solid var(--line); border-radius:20px; padding:30px 24px 22px; text-align:center; }
-.tourskip{ position:absolute; top:12px; right:14px; background:none; border:0; color:var(--mist-dim); font-size:13px; cursor:pointer; }
-.touricon{ font-size:46px; line-height:1; }
-.tourcard h2{ font-family:var(--display); font-size:23px; margin:14px 0 8px; color:#f3ede1; }
-.tourcard p{ color:var(--mist); font-size:14.5px; line-height:1.6; margin:0 auto 18px; }
-.tourdots{ display:flex; gap:7px; justify-content:center; margin:4px 0 18px; }
-.tourdots span{ width:7px; height:7px; border-radius:50%; background:var(--line); }
-.tourdots span.on{ background:var(--rose); }
-.tournav{ display:flex; gap:10px; }
-.tournav .add{ flex:1; }
-.tournav .pracbtn{ flex:none; }
+/* Welcome tour: a ring round the real control and a card beside it; the page stays usable */
+.tourring{ position:fixed; z-index:30; border:2.5px solid var(--rose); pointer-events:none; }
+.tourcard{ position:fixed; z-index:31; width:max-content; max-width:min(340px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); display:flex; flex-direction:column;
+  background:#2b3650; border:1.5px solid var(--rose); border-radius:16px; padding:14px 16px 10px; box-shadow:0 10px 30px rgba(0,0,0,.45);
+  scroll-margin:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.kl-root .tourcard:focus{ outline:none; }
+.tourcard p{ margin:0; overflow-y:auto; color:#f3ede1; font-size:15.5px; line-height:1.5; }
+.tournav{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; flex:none; }
+.tournav span{ color:var(--mist); font-size:13px; margin-inline-end:auto; padding-inline-end:14px; }
+.tournav button{ min-height:44px; min-width:44px; padding:0 16px; border:0; border-radius:12px; background:none; color:#f3ede1; font:500 14.5px var(--ui); cursor:pointer; }
+.tournav button.on{ background:#f3ede1; color:#1a2130; }
+.tourarrow{ position:absolute; width:14px; height:14px; margin-left:-7px; background:#2b3650; border:1.5px solid var(--rose); border-right:0; border-bottom:0; transform:rotate(45deg); top:-8.5px; }
+.tourarrow.above{ top:auto; bottom:-8.5px; transform:rotate(225deg); }
 .albsect{ font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--mist-dim); padding:20px 4px 10px; display:flex; align-items:center; gap:10px; }
 .albsect::after{ content:""; flex:1; height:1px; background:var(--line); }
 .artsect{ font-family:var(--display); font-weight:600; font-size:15px; color:#e4d9c6; padding:12px 4px 8px; }
@@ -591,7 +590,6 @@ button.icbtn.backbtn{ display:inline-flex; align-items:center; justify-content:c
 .libsearch input{ padding-right:48px; }
 .libsearchx{ right:1px; width:44px; height:44px; padding:0; }
 .artback{ min-height:44px; margin:-8px 0 0; }
-.tourskip{ top:2px; right:4px; min-width:44px; min-height:44px; padding:0 10px; }
 .emptyhelp, .manuallink, .pracen-toggle, .editor .danger, .lockcard .linkbtn{ min-height:44px; padding:0 12px; }
 .emptyhelp{ margin-top:2px; }
 .manuallink{ margin-top:5px; }
