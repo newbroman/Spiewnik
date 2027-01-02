@@ -5,15 +5,16 @@ import { UI } from "../src/i18n.js";
 import { demoSongRow } from "../src/lib/demoSong.js";
 let n = 0; const test = (name, f) => { f(); n++; console.log("ok  - " + name); };
 
-test("six steps in order; without a song it goes on to adding one", () => {
+test("the steps in order, the setup last; without a song it goes on to adding one", () => {
+  const setup = ["setup", "lang", "deepl", "openai", "youtube", "spotify", "help"];
   const walk = (song) => { const w = []; for (let id = "song"; id; id = after(id, song)) w.push(id); return w; };
-  assert.deepEqual(walk(true), ["song", "line", "practice", "daily", "add", "help"]);
-  assert.deepEqual(walk(false), ["song", "add", "help"]); assert.ok(STEPS.length <= 6);
+  assert.deepEqual(walk(true), ["song", "line", "practice", "daily", "add", ...setup]);
+  assert.deepEqual(walk(false), ["song", "add", ...setup]); assert.equal(STEPS.length, 12);
 });
 test("doing the thing moves it on; elsewhere it waits", () => {
   assert.equal(moved("song", "reader", true), "line"); assert.equal(moved("song", "reader", false), "song");
   assert.equal(moved("practice", "practice", true), "practice"); assert.equal(moved("practice", "list", true), "daily");
-  assert.equal(moved("help", "settings", false), null);
+  assert.equal(moved("setup", "settings", false), "lang"); assert.equal(moved("openai", "settings", false), "openai"); assert.equal(moved("openai", "list", false), null); assert.equal(moved("help", "help", false), null);
 });
 test("by itself only for somebody new, once", () => {
   const fresh = { seen: false, called: false, view: "list", songs: 0 };
@@ -29,7 +30,7 @@ test("the card keeps clear of what it points at", () => {
   assert.ok(place(room, null, 320, 130, 12).top > 600);
 });
 test("every word is there in all 20 languages", () => {
-  const keys = Object.keys(UI.English).filter((k) => /^tour/.test(k)).concat("help"); assert.equal(keys.length, 13);
+  const keys = Object.keys(UI.English).filter((k) => /^tour/.test(k)).concat("help"); assert.equal(keys.length, 19);
   assert.equal(Object.keys(UI).length, 20);
   for (const [l, d] of Object.entries(UI)) for (const k of keys) {
     assert.ok(d[k], `${l}: ${k}`); if (l !== "English") assert.notEqual(d[k], UI.English[k], `${l}: ${k} is English`);

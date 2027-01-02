@@ -20,8 +20,8 @@ export default function Tour({ step, empty, onNext, onEnd }) {
       // As the step starts, bring it into sight, clear of what sticks to the top. For a moment, not once: going back, the browser puts the old scroll place back a little later.
       if (el && !found) found = performance.now();
       if (el && performance.now() - found < 700) {
-        const r = el.getBoundingClientRect(), head = document.querySelector(".rhead2")?.getBoundingClientRect().bottom || 0;
-        if (!el.closest(".rhead2") && (r.top < Math.max(head, 0) || r.bottom + c.offsetHeight + 3 * GAP > innerHeight)) window.scrollBy(0, r.top - GAP - Math.max(head, Math.min(innerHeight / 4, innerHeight - r.height - c.offsetHeight - 4 * GAP)));
+        const r = el.getBoundingClientRect(), bar = document.querySelector(".rhead2, .rbar"), stuck = bar && getComputedStyle(bar).position === "sticky" ? bar : null, head = stuck?.getBoundingClientRect().bottom || 0;
+        if (!stuck?.contains(el) && (r.top < Math.max(head, 0) || r.bottom + c.offsetHeight + 3 * GAP > innerHeight)) window.scrollBy(0, r.top - GAP - Math.max(head, Math.min(innerHeight / 4, innerHeight - r.height - c.offsetHeight - 4 * GAP)));
       }
       const r = el && el.getBoundingClientRect(), safe = getComputedStyle(c);
       const room = { left: EDGE, right: document.documentElement.clientWidth - EDGE, top: EDGE + (parseFloat(safe.getPropertyValue("scroll-margin-top")) || 0), bottom: innerHeight - EDGE - (parseFloat(safe.getPropertyValue("scroll-margin-bottom")) || 0) };

@@ -20,7 +20,7 @@ const SPOTIFY_SIGNUP = "https://developer.spotify.com/dashboard";
 // One card for a user's own service key(s): OpenAI and YouTube take one field,
 // Spotify two (client ID and secret). `onSave(values)` gets an array in field
 // order and resolves to true when saved; all-empty removes the key.
-function OwnKeyCard({ title, has, status, what, steps, warn, links, signup, signupLabel, fields, hint, onSave }) {
+function OwnKeyCard({ id, title, has, status, what, steps, warn, links, signup, signupLabel, fields, hint, onSave }) {
   const t = useT();
   const [vals, setVals] = useState(() => fields.map(() => ""));
   const [busy, setBusy] = useState(false);
@@ -29,7 +29,7 @@ function OwnKeyCard({ title, has, status, what, steps, warn, links, signup, sign
   const save = async () => { if (!filled || busy) return; setBusy(true); const ok = await onSave(vals.map((v) => v.trim())); setBusy(false); if (ok) setVals(fields.map(() => "")); };
   const remove = async () => { setBusy(true); await onSave(fields.map(() => "")); setBusy(false); };
   return (
-    <div className="setcard" style={{ marginTop: 16 }}>
+    <div className={"setcard key-" + id} style={{ marginTop: 16 }}>
       <h3>{title}</h3>
       {status}
       <div className="keyexplain">
@@ -41,7 +41,7 @@ function OwnKeyCard({ title, has, status, what, steps, warn, links, signup, sign
           <a key={href} className="findbtn" href={href} target="_blank" rel="noreferrer">{label}</a>
         ))}
       </div>
-      {fields.map((f, i) => (
+      <div className="keyfields">{fields.map((f, i) => (
         <div className="pwfield" key={i} style={i ? { marginTop: 8 } : undefined}>
           <input type={show ? "text" : "password"} value={vals[i]} placeholder={has ? t("enterNewKey") : f}
             aria-label={f} autoCapitalize="off" autoCorrect="off" spellCheck={false}
@@ -49,7 +49,7 @@ function OwnKeyCard({ title, has, status, what, steps, warn, links, signup, sign
             onKeyDown={(e) => e.key === "Enter" && save()} />
           {i === 0 && <button type="button" className="pweye" onClick={() => setShow((v) => !v)} aria-label={show ? t("hide") : t("show")}>{show ? t("hide") : t("show")}</button>}
         </div>
-      ))}
+      ))}</div>
       <div className="setbtns">
         <button className="save" onClick={save} disabled={busy || !filled}>{busy ? t("keyChecking") : t("saveKey")}</button>
         {has && <button className="cancel" onClick={remove} disabled={busy}>{t("remove")}</button>}
@@ -161,11 +161,11 @@ export default function Settings({ email, onSignOut, onFeedback, onHelp, usage, 
         <div className="setcard" style={{ marginBottom: 16 }}>
           <h3 id="set-language">{t("translateInto")}</h3>
           <p className="setstate">{t("translateIntoBody")}</p>
-          <select aria-labelledby="set-language" value={targetLang || "English"} onChange={(e) => onSaveTarget(e.target.value)}>
+          <select className="setlang" aria-labelledby="set-language" value={targetLang || "English"} onChange={(e) => onSaveTarget(e.target.value)}>
             {LANGS.map((l) => <option key={l.name} value={l.name}>{l.name}</option>)}
           </select>
         </div>
-        <div className="setcard">
+        <div className="setcard key-deepl">
           <h3>{t("yourKey")}</h3>
           {hasOwnKey ? (
             <p className="setstate ok">{t("keySetOk")}</p>
@@ -182,7 +182,7 @@ export default function Settings({ email, onSignOut, onFeedback, onHelp, usage, 
             <p className="keywarn">{t("deeplWarn")}</p>
             <a className="findbtn" href={DEEPL_SIGNUP} target="_blank" rel="noreferrer">{t("getKeyFree")}</a>
           </div>
-          <div className="pwfield">
+          <div className="pwfield keyfields">
             <input type={showKey ? "text" : "password"} value={key} placeholder={hasOwnKey ? t("enterNewKey") : t("pasteApiKey")} aria-label={t("pasteApiKey")}
               autoCapitalize="off" autoCorrect="off" spellCheck={false}
               onChange={(e) => setKey(e.target.value)} onKeyDown={(e) => e.key === "Enter" && save()} />
@@ -196,7 +196,7 @@ export default function Settings({ email, onSignOut, onFeedback, onHelp, usage, 
         </div>
 
         <OwnKeyCard
-          title={t("openaiKeyH")}
+          id="openai" title={t("openaiKeyH")}
           has={!!ownKeys.openai}
           status={ownKeys.openai ? <p className="setstate ok">{t("openaiKeySetOk")}</p>
             : ai && typeof ai.limit === "number" ? <p className="setstate">{t("openaiTrial", { used: fmt(ai.used || 0), limit: fmt(ai.limit) })}</p>
@@ -207,7 +207,7 @@ export default function Settings({ email, onSignOut, onFeedback, onHelp, usage, 
           onSave={([k]) => onSaveOwn("openai", k)} />
 
         <OwnKeyCard
-          title={t("youtubeKeyH")}
+          id="youtube" title={t("youtubeKeyH")}
           has={!!ownKeys.youtube}
           status={<p className={ownKeys.youtube ? "setstate ok" : "setstate"}>{ownKeys.youtube ? t("youtubeKeySetOk") : t("youtubeKeyNone")}</p>}
           what={t("youtubeWhat")} steps={t("youtubeSteps")} warn={t("youtubeWarn")}
@@ -216,7 +216,7 @@ export default function Settings({ email, onSignOut, onFeedback, onHelp, usage, 
           onSave={([k]) => onSaveOwn("youtube", k)} />
 
         <OwnKeyCard
-          title={t("spotifyKeyH")}
+          id="spotify" title={t("spotifyKeyH")}
           has={!!ownKeys.spotify}
           status={<p className={ownKeys.spotify ? "setstate ok" : "setstate"}>{ownKeys.spotify ? t("spotifyKeySetOk") : t("spotifyKeyNone")}</p>}
           what={t("spotifyWhat")} steps={t("spotifySteps")} warn={t("spotifyWarn")}

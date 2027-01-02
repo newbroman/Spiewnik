@@ -8,3 +8,10 @@ Martin, 2 Jan: "I'd say probably all the apps need a welcome tour". Website only
 - **Gotcha.** Going back, the browser restores the old scroll place a little late, so a step brings its control into sight for its first 0.7 s, not once.
 - **Sample song.** It had a translation only for English readers, so for everyone else a tapped line showed nothing and "Five minutes today" was empty. `demoSong.js` now has the first verse and refrain in 18 more languages (our own literal wording, no native check). Polish readers get the English. Samples added earlier are unchanged.
 - Checks: `scripts/test-tour.mjs` (in `npm test`), `scripts/check-tour.cjs` (WIDTH, HEIGHT, UI, ZOOM, ONLY). Not tried on a real phone or with TalkBack.
+
+## Later on 2 Jan: the setup
+
+Martin: "Śpiewnik Tour should go through the setup". After the first five steps the tour now opens Settings: language, DeepL key, OpenAI key, YouTube key, Spotify app, then Help there. Twelve steps, so longer than the shared pattern's six, for this reason. The Practice step says to allow the microphone.
+
+- Settings steps end when the person leaves Settings; Done leaves them there. Steps point at `.setlang` and `.key-<service> .keyfields` in `Settings.jsx`.
+- Outside English and Polish, many texts on the Settings page itself are still English.
