@@ -31,9 +31,9 @@ const writePlayers = (id, v) => {
 const SOURCE_LABEL = { youtube: "YouTube", spotify: "Spotify", deezer: "Deezer", apple: "Apple Music" };
 
 // ---- One labelled toolbar button (icon above its word) -----------------------
-function ToolBtn({ icon, label, on, onClick }) {
+function ToolBtn({ icon, label, on, onClick, name = "" }) {
   return (
-    <button type="button" className={"rtool" + (on ? " on" : "")} aria-pressed={on === undefined ? undefined : !!on} onClick={onClick}>
+    <button type="button" className={"rtool" + (on ? " on" : "") + name} aria-pressed={on === undefined ? undefined : !!on} onClick={onClick}>
       <span className="rtic" aria-hidden="true">{icon}</span><span className="rtlbl">{label}</span>
     </button>
   );
@@ -80,7 +80,7 @@ function ReaderMenu({ label, sections }) {
 }
 
 // ---- Reader (study / side-by-side / immersive + player + auto-scroll) -------
-export default function Reader({ song, targetLang, onBack, onEdit, onPractice, onFoundMedia }) {
+export default function Reader({ song, targetLang, onBack, onEdit, onPractice, onFoundMedia, touring }) {
   const t = useT();
   const pl = (song.pl || "").split(SPLIT_RE);
   const en = (song.en || "").split(SPLIT_RE);
@@ -135,6 +135,7 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
   const [autoScroll, setAutoScroll] = useState(false);
   // Reading mode, remembered. "immersive" is the old Immersive toggle, unchanged.
   const [mode, setModeRaw] = useState(() => { const m = lsGet(MODE_KEY, "study"); return ["study", "side", "immersive"].includes(m) ? m : "study"; });
+  useEffect(() => { if (touring) setModeRaw("study"); }, [touring]); // the welcome tour shows how a line opens
   const setMode = (m) => { setModeRaw(m); lsSet(MODE_KEY, m); };
   const [layout, setLayoutRaw] = useState(() => (lsGet(LAYOUT_KEY, "cols") === "stack" ? "stack" : "cols"));
   const toggleLayout = () => setLayoutRaw((l) => { const nx = l === "cols" ? "stack" : "cols"; lsSet(LAYOUT_KEY, nx); return nx; });
@@ -290,7 +291,7 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
         <div className="rtools" role="toolbar" aria-label={t("readerTools")}>
           {avail.length > 0 && <ToolBtn icon="♪" label={t("listen")} on={!collapsed} onClick={toggleCollapsed} />}
           {has && <ToolBtn icon="⇄" label={t("translation")} on={mode === "side"} onClick={() => setMode(mode === "side" ? "study" : "side")} />}
-          {has && <ToolBtn icon="🎤" label={t("practice")} onClick={onPractice} />}
+          {has && <ToolBtn icon="🎤" label={t("practice")} name=" topractice" onClick={onPractice} />}
           <ToolBtn icon="✎" label={t("edit")} onClick={onEdit} />
           <ReaderMenu label={t("more")} sections={[
             has && [
@@ -351,7 +352,7 @@ export default function Reader({ song, targetLang, onBack, onEdit, onPractice, o
           <div className="emptysheet">{t("noLyricsHere")}<br />{t("tapEditToPaste")}</div>
         ) : study ? (
           <>
-            {glossHint && !song.demo && (
+            {glossHint && !touring && !song.demo && (
               <div className="glosshint" role="note">
                 <span>{t("glossHint")}</span>
                 <button onClick={dismissHint}>{t("gotIt")}</button>
